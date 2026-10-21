@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.71-opencode.3-clean
+
+- 开发依赖锁文件改用公开 `registry.npmjs.org` 地址，修复外部构建与 GitHub CI 无法解析原镜像的问题。
+- 保留全部依赖版本与 integrity；运行时代码与 `.2-clean` 完全相同，用户配置和提示词无需迁移。
+- 推荐新的源码安装和下载使用本版本；原 `.2-clean` 运行包不受此开发依赖问题影响。
+
 ## 1.1.71-opencode.2-clean
 
 首次公开的 OpenCode 精简移植版本；基于原作者 YuJunZhiXue 的 dsh-purge 1.1.71，经 ZhekaiZheng 镜像 fork，原历史、许可证与来源链保留。

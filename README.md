@@ -43,7 +43,7 @@ Unofficial, source-derived OpenCode port of dsh-purge. Supports **OpenCode's fre
 
    ```sh
    mkdir -p "$HOME/.local/share/dsh-purge-opencode"
-   tar -xzf dsh-purge-opencode-1.1.71-opencode.2-clean.tgz \
+   tar -xzf dsh-purge-opencode-1.1.71-opencode.3-clean.tgz \
      -C "$HOME/.local/share/dsh-purge-opencode" --strip-components=1
    ```
 
@@ -87,7 +87,7 @@ git clone https://github.com/tuoPzf/dsh-purge-opencode.git
 
 将克隆目录的**绝对路径**填入上面的 `package`。仓库已提交构建后的 `runtime/original.js`，正常使用无需 npm install/build。开发与验证命令见下文。
 
-也可按 [OpenCode V2 Git 插件安装文档](https://opencode.ai/v2/docs/plugins) 使用 `opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.2-clean'`。其默认数据目录是各工作目录内的 `.opencode/dsh-purge`；若希望跨项目共享开关，仍建议使用上面的 object 配置，显式指定同一个绝对 `home`。
+也可按 [OpenCode V2 Git 插件安装文档](https://opencode.ai/v2/docs/plugins) 使用 `opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.3-clean'`。其默认数据目录是各工作目录内的 `.opencode/dsh-purge`；若希望跨项目共享开关，仍建议使用上面的 object 配置，显式指定同一个绝对 `home`。
 
 ### 仅对一个项目启用
 

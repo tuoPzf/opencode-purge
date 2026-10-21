@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-opencode",
-  "version": "1.1.71-opencode.2-clean",
+  "version": "1.1.71-opencode.3-clean",
   "private": true,
   "description": "Unofficial dsh-purge fork/port for OpenCode V2: free DeepSeek V4.1 Flash and DeepSeek V4.1 Flash 1017; native approvals preserved.",
   "license": "SEE LICENSE IN LICENSE",
