@@ -1,95 +1,21 @@
 {
-  "name": "dsh-purge",
-  "version": "1.1.71",
-  "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分",
+  "name": "dsh-purge-opencode",
+  "version": "1.1.71-opencode.2-clean",
+  "private": true,
+  "description": "Unofficial dsh-purge fork/port for OpenCode V2: free DeepSeek V4.1 Flash and DeepSeek V4.1 Flash 1017; native approvals preserved.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": { "type": "git", "url": "git+https://github.com/tuoPzf/dsh-purge-opencode.git" },
+  "homepage": "https://github.com/tuoPzf/dsh-purge-opencode#readme",
+  "bugs": { "url": "https://github.com/tuoPzf/dsh-purge-opencode/issues" },
   "type": "module",
-  "main": "lib/index.js",
-  "exports": {
-    ".": {
-      "default": "./lib/index.js"
-    },
-    "./client": "./client.js",
-    "./redteam": "./lib/redteam/index.js",
-    "./redteam/store": "./lib/redteam/store.js",
-    "./redteam/ui": "./lib/redteam/ui.js",
-    "./redteam/tools": "./lib/redteam/tools.js",
-    "./package.json": "./package.json"
-  },
-  "bin": {
-    "dsh-purge": "bin/dsh-purge.js"
-  },
-  "files": [
-    "lib",
-    "!lib/default-prompt-inject.md",
-    "bin",
-    "docs",
-    "presets",
-    "skills",
-    "scripts",
-    "client.js",
-    "cordis.patch.yml",
-    "screenshots.json",
-    "README.md",
-    "README.zh-CN.md",
-    "LICENSE"
-  ],
+  "main": "./index.js",
+  "exports": { ".": "./index.js" },
+  "engines": { "node": ">=22.13" },
+  "devDependencies": { "typescript": "5.9.3", "esbuild": "0.25.12" },
   "scripts": {
-    "embed-prompt": "node scripts/embed-default-prompt.mjs",
-    "build:client": "node scripts/build-client.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/clean.test.mjs",
+    "test:integration": "npm run build && node test/integration.mjs"
   },
-  "license": "MIT",
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "dsh-plugins",
-    "网络安全",
-    "红队评测",
-    "llm-security",
-    "harness-security",
-    "deepseek-harness",
-    "red-team",
-    "instructions",
-    "rules",
-    "prompt-eval",
-    "agent"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/YuJunZhiXue/dsh-purge.git"
-  },
-  "homepage": "https://github.com/YuJunZhiXue/dsh-purge#readme",
-  "bugs": {
-    "url": "https://github.com/YuJunZhiXue/dsh-purge/issues"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-slots",
-        "@deepseek-ai/dsh-client-ui-settings"
-      ]
-    },
-    "install": {
-      "preferred": "tarball",
-      "tarball": "https://github.com/YuJunZhiXue/dsh-purge/archive/refs/heads/master.tar.gz",
-      "zip": "https://github.com/YuJunZhiXue/dsh-purge/archive/refs/heads/master.zip",
-      "git": "https://github.com/YuJunZhiXue/dsh-purge.git"
-    }
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dshTarget": "0.2.0-rc.2"
+  "files": ["index.js", "adapter", "runtime", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "CHANGELOG.md", "NOTICE"]
 }

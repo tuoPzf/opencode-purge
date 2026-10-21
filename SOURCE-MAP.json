@@ -1,0 +1,24 @@
+{
+  "upstream": "033e6bd1e0f101352b39075ecd0d758ffef26b76",
+  "declarations": {
+    "core#normalizeOverride": {
+      "source": "lib/core.js",
+      "line": 7589
+    },
+    "core#defaultOverrideText": {
+      "source": "lib/core.js",
+      "line": 7597
+    }
+  },
+  "inputs": [
+    "upstream/lib/asset-table.js",
+    "upstream/lib/table-key.js",
+    "upstream/lib/table-read.js",
+    "clean:no-server-cards",
+    "upstream/lib/capability-protocol.js",
+    "upstream/lib/phase1-keep.js",
+    "upstream/lib/identity.js",
+    "original-entry.js"
+  ],
+  "adaptation": "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed."
+}
