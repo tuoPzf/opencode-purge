@@ -66,7 +66,7 @@ capability 文本只是原版提示词中的能力选择说明；它不是本插
 
 ## 本轮文件清单
 
-共 20 个项目文件（包含新增；不包含忽略的测试结果/本地测试包）：
+审计开发阶段共 20 个项目文件；发布验收另增加 `.gitattributes`，固定 LF，避免 Windows 检出自动换行破坏上游逐字节哈希（不包含忽略的测试结果/本地测试包）：
 
 - 运行入口：`index.js`。
 - 新适配模块：`adapter/context.js`、`adapter/diagnostics.js`、`adapter/errors.js`、`adapter/refusal.js`。
