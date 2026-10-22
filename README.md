@@ -6,7 +6,7 @@ OpenCode Purge 是面向 OpenCode V2 的模型破甲提示词插件。选好模�
 
 [安装](#安装) · [命令](#命令) · [更新记录](CHANGELOG.md) · [诊断文档](docs/DIAGNOSTICS.md) · [下载](https://github.com/tuoPzf/opencode-purge/releases/latest)
 
-基于 [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)，fork 自 [ZhekaiZheng 镜像](https://github.com/ZhekaiZheng/dsh-purge)。原作者为 **YuJunZhiXue（叫我小杨同学 / 小杨）**。本项目维护 OpenCode 适配，不主张原提示词与核心代码原创；与 DeepSeek、OpenCode 官方无隶属关系。
+基于原作者 **[YuJunZhiXue（叫我小杨同学 / 小杨）](https://github.com/YuJunZhiXue)** 的 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)。本项目维护 OpenCode 适配，不主张原提示词与核心代码原创；与 DeepSeek、OpenCode 官方无隶属关系。
 
 ## 在 OpenCode 中使用
 
@@ -200,10 +200,8 @@ npm run test:integration
 | --- | --- |
 | 原作者 | [YuJunZhiXue](https://github.com/YuJunZhiXue)；提交署名“叫我小杨同学”，LICENSE 署名“小杨” |
 | 原项目 | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)，核查时不可访问 |
-| 镜像存档者 | [mmparko/dsh-purge](https://github.com/mmparko/dsh-purge)，依据原镜像声明 |
-| Fork 来源 | [ZhekaiZheng/dsh-purge](https://github.com/ZhekaiZheng/dsh-purge) |
 | OpenCode 适配 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
 
-源码基线为 dsh-purge **1.1.71**，镜像提交 [`033e6bd`](https://github.com/ZhekaiZheng/dsh-purge/commit/033e6bd1e0f101352b39075ecd0d758ffef26b76)，对应原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。完整来源见 [NOTICE](NOTICE)。
+源码基线为 dsh-purge **1.1.71**，原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。归档、固定提交与完整来源链见 [NOTICE](NOTICE)。
 
 [LICENSE](LICENSE)、[镜像声明](MIRROR-NOTICE.md)、原始 [中文](docs/upstream/README.zh-CN.md) / [英文 README](docs/upstream/README.md) 保留原文。LICENSE 为 MIT，原 README 与镜像声明另有署名、非营利、商业售卖及用途限制；使用和再分发前请一并阅读。本项目不裁定这些表述间的法律差异，仅用于合法合规的个人使用与授权研究。
