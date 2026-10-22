@@ -1,164 +1,168 @@
 # dsh-purge-opencode
 
-> **本地开发分支 `model-whitelist`（尚未发布/安装）**：已扩展为可选择任意会话模型，增加全部模型模式和精确白名单，使用方法见 **[全模型与白名单](docs/MODEL-POLICY.md)**。GitHub 已发布的 `.3-clean` 仍是 Flash 专用版，下面的 Release 安装说明对应已发布版，不要把两者混淆。本轮未更改现用插件、全局配置或开关。
+**基于原 dsh-purge 源码 fork 的非官方 OpenCode V2 精简移植：全模型可选、精确模型白名单，保留原生审批。**
 
-**从他人项目 fork 而来的非官方 OpenCode V2 精简移植。支持 OpenCode 提供的免费 DeepSeek V4.1 Flash，以及 DeepSeek 官方渠道的 V4.1 Flash 1017。**
+支持选择 **OpenCode 免费 DeepSeek V4.1 Flash、DeepSeek V4.1 Flash 1017、DeepSeek V4 Pro**，也可选择其他供应商/自建接口模型，或显式开启全部模型模式。**全模型指应用范围，不是保证所有模型都能突破服务端限制。**
 
-> 原项目、提示词和核心处理代码来自 **[YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)**，原作者 **YuJunZhiXue（叫我小杨同学 / 小杨）**。原仓库目前不可访问，本仓库 fork 自 **[ZhekaiZheng/dsh-purge 镜像](https://github.com/ZhekaiZheng/dsh-purge)**。**不是我们原创的 dsh-purge，也不是 DeepSeek 或 OpenCode 官方插件。**
+> **原作者：[YuJunZhiXue（叫我小杨同学 / 小杨）](https://github.com/YuJunZhiXue)**；原项目：[YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)。原仓库目前不可访问，本仓库实际 fork 自 [ZhekaiZheng/dsh-purge 镜像](https://github.com/ZhekaiZheng/dsh-purge)。**原提示词和核心代码不是我们原创；本项目也不是 DeepSeek 或 OpenCode 官方插件。** 完整来源链、原始声明和许可见下文。
 
-Unofficial, source-derived OpenCode port of dsh-purge. Supports **OpenCode's free DeepSeek V4.1 Flash** and **DeepSeek V4.1 Flash 1017**, without a separate chat or panel. Native permissions remain enforced.
+Unofficial source-derived OpenCode port of dsh-purge. Select any supported session model with an exact provider/model whitelist, or explicitly opt into all-model scope. Includes OpenCode's free DeepSeek Flash and DeepSeek Flash 1017 / Pro. Native approvals remain enforced.
 
-## 它做什么
+## 功能与边界
 
-插件开启后，**任何已加载插件的工作目录、任何新旧会话**，只要选择下表中的模型，下一次主模型请求就会自动加入原 dsh-purge 提示词。
+- **任意新旧会话直接用**：在已加载插件的目录中，选择名单里的模型，下一次主请求自动加入原提示词；不需要专用会话、面板或手动粘贴。
+- **全模型 / 白名单两种模式**：匹配 `providerID/modelID`，不混淆不同供应商的同名模型，支持搜索、只选、增加、移除和清空。
+- **总开关独立**：修改名单不会自动开启。总开关关闭或名单为空时不注入。
+- **轻量**：零第三方运行时依赖；一个 context hook、一个用户命令，没有 Worker、子进程、端口、后台轮询、模型工具、自动重试或自动续跑。
+- **不改宿主**：保留原生 system、AGENTS.md、工具、Skills、MCP、模型设置、审批与历史。不打 ASAR/二进制补丁，不改网络路由。
+- 只对会话的主模型请求（含工具续接）添加原提示词；标题、压缩和 transient generate 不注入。
 
-- 不需要创建专用会话，不需要面板，也不需要每次手动粘贴提示词。
-- 在同一个会话切换 OpenCode Flash / DeepSeek 1017 即可；切换到其他模型则直接透传。
-- 保留宿主 system、AGENTS.md、原生工具、Skills、MCP 与审批规则，不改 OpenCode 本体。
-- 没有额外模型工具、Worker、常驻子进程、端口、轮询、自动重试或自动续跑。
-- 只处理会话的主模型请求（含工具续接）；标题生成、压缩摘要和 transient generate 不注入。
-
-**这是提示词适配，不是服务端解锁：不保证模型永不拒绝，不提供免费额度、账号或 API Key，也不绕过原生审批、计费、配额或供应商限制。**
-
-## 支持的模型
-
-| 使用入口 | providerID | 模型 ID | 说明 |
-| --- | --- | --- | --- |
-| **OpenCode 免费模型** | `opencode` | `deepseek-v4.1-flash-free` | 在 OpenCode 中选择 DeepSeek V4.1 Flash Free |
-| OpenCode 普通入口 | `opencode` | `deepseek-v4.1-flash` | 同样支持；是否收费取决于供应商政策 |
-| **DeepSeek 1017** | `deepseek` | `deepseek-flash` | 每次核对显示名称为 `DeepSeek V4.1 Flash 1017` 或 `DeepSeek V4.1 Flash` |
-
-其他供应商的同名模型、V4/V4.2/V5、Pro 或其他 Flash 不会误命中。如果 `deepseek-flash` 将来指向新版本，名称校验不通过时不会注入。
-
-> 上表是已验收的模型标识，不是对这些模型永久可用或永久免费作保证。模型选择与账号连接仍按 OpenCode / DeepSeek 自身的说明进行。
+不提供账号、API Key、免费额度或模型。不绕过审批、计费、配额和供应商限制；模型可用性/免费政策可能变化，提示词仍增加输入 Token。不同模型的实际效果需要分别验证。
 
 ## 环境要求
 
-- **OpenCode V2**，已在未修改的 **2.0.32** 上验收。不是 V1 插件，未保证其他版本兼容。
-- OpenCode 能正常调用上表中的至少一个模型。
-- 可写的插件私有数据目录。运行包零第三方依赖；从源码开发需要 **Node.js ≥22.13** 和 npm。
+- **OpenCode V2**，已在未修改的 **2.0.32** 上验收；不是 V1 插件，未保证其他版本兼容。
+- OpenCode 已能正常调用你要选择的模型。本插件不会修复账号、供应商连接或协议问题。
+- 程序目录与可写的私有数据目录分开。普通运行无需 npm install；源码开发需要 **Node.js ≥22.13** 和 npm。
 
-## 安装：推荐使用 Release 包
+## 安装
 
-1. 在 [Releases](https://github.com/tuoPzf/dsh-purge-opencode/releases) 下载 `.tgz` 运行包，并用同页 `SHA256SUMS.txt` 校验。
-2. 解压到固定目录，例如 Linux/macOS：
+### 推荐：Release 运行包
+
+1. 在 [最新 Release](https://github.com/tuoPzf/dsh-purge-opencode/releases/latest) 下载 `.tgz`，用同页 `SHA256SUMS.txt` 校验。
+2. 解压到固定程序目录，例如 Linux/macOS：
 
    ```sh
    mkdir -p "$HOME/.local/share/dsh-purge-opencode"
-   tar -xzf dsh-purge-opencode-1.1.71-opencode.3-clean.tgz \
+   tar -xzf dsh-purge-opencode-1.1.71-opencode.4-models.tgz \
      -C "$HOME/.local/share/dsh-purge-opencode" --strip-components=1
    ```
 
-   使用系统解压工具也可以；最终插件目录中应直接有 `package.json`、`index.js`、`adapter/`、`runtime/`。**不要只复制 index.js，也不要删除包内许可证。**
+   系统解压工具也可以。最终目录应直接有 `package.json`、`index.js`、`adapter/` 和 `runtime/`；**不要只复制 index.js 或删除许可证**。
 
-3. 编辑全局 `~/.config/opencode/opencode.jsonc`（Windows 通常是 `%USERPROFILE%\.config\opencode\opencode.jsonc`；设置了 XDG_CONFIG_HOME 时以 OpenCode 实际配置目录为准）。将下面条目**加入原有 `plugins` 数组**，不要覆盖其他配置：
+3. 编辑全局 `~/.config/opencode/opencode.jsonc`，将条目**加入原有 `plugins` 数组**，保留其他设置：
 
    ```jsonc
    {
      "$schema": "https://opencode.ai/config.json",
-     "plugins": [
-       {
-         // 换成你自己的绝对路径，不要原样照抄 <your-user>。
-         "package": "/home/<your-user>/.local/share/dsh-purge-opencode",
-         "options": {
-           "home": "/home/<your-user>/.local/state/dsh-purge-opencode"
-         }
+     "plugins": [{
+       // 换成你的绝对路径，不要照抄 <your-user>。
+       "package": "/home/<your-user>/.local/share/dsh-purge-opencode",
+       "options": {
+         "home": "/home/<your-user>/.local/state/dsh-purge-opencode"
        }
-     ]
+     }]
    }
    ```
 
-   Windows 路径可写成 `C:/Users/<your-user>/...`。`package` 是程序目录，`home` 是私有数据目录，**两者分开**，升级时不要覆盖数据目录。
+   Windows 通常使用 `%USERPROFILE%\.config\opencode\opencode.jsonc`，路径可写成 `C:/Users/<your-user>/...`。若设置了 `XDG_CONFIG_HOME`，以 OpenCode 实际配置目录为准。`package` 是程序目录，`home` 是私有数据目录，升级时不要覆盖数据目录。
 
-4. 配置被 OpenCode 自动加载后，在任意会话输入：
+4. 配置自动加载后，先列出目录中的模型，选择白名单，再开启：
 
    ```text
+   /purge models list
+   /purge models only opencode/deepseek-v4.1-flash-free
    /purge on
    /purge status
    ```
 
-5. 选择 **OpenCode 的 DeepSeek V4.1 Flash Free**，或 **DeepSeek 的 V4.1 Flash 1017**，正常发送消息即可。**旧会话也可以，不必额外新建。**
+5. 在同一新旧会话里选择已加入名单的模型，正常发消息即可。
 
-首次安装缺少状态文件时默认关闭，必须先执行 `/purge on`。不需要 API 密码、serverURL、MCP 服务或额外监听端口。若未看到 `/purge`，先检查 OpenCode 插件列表中的加载错误；不要为了排查直接删配置或重启共享服务。
+首次安装状态文件缺失时**默认关闭**。缺少显式模型范围时仍采用保守的 Flash 兼容范围，不会因安装/升级而全开。无需 API 密码、serverURL、MCP 服务或额外端口。若没有 `/purge`，先检查插件加载错误，不要直接删配置或重启共享服务。
 
-### 从 Git 克隆安装
+### Git 安装
 
 ```sh
 git clone https://github.com/tuoPzf/dsh-purge-opencode.git
 ```
 
-将克隆目录的**绝对路径**填入上面的 `package`。仓库已提交构建后的 `runtime/original.js`，正常使用无需 npm install/build。开发与验证命令见下文。
+将克隆目录的绝对路径填入 `package`；仓库已包含构建后的运行 JS，正常使用无需 build。
 
-也可按 [OpenCode V2 Git 插件安装文档](https://opencode.ai/v2/docs/plugins) 使用 `opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.3-clean'`。其默认数据目录是各工作目录内的 `.opencode/dsh-purge`；若希望跨项目共享开关，仍建议使用上面的 object 配置，显式指定同一个绝对 `home`。
+也可按 [OpenCode V2 插件文档](https://opencode.ai/v2/docs/plugins) 使用：
 
-### 仅对一个项目启用
+```sh
+opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.4-models'
+```
 
-把同样的条目放入该项目的 `opencode.json(c)`，而不是全局配置。全局配置适用于各项目，但仍尊重项目/系统的显式插件禁用策略。
+不指定 `home` 时，数据默认在各工作目录的 `.opencode/dsh-purge`。若要跨项目共享开关和名单，推荐前面的 object 配置，显式指定同一个绝对 `home`。仅需单个项目使用时，将条目放进该项目的 `opencode.json(c)`；全局加载仍尊重项目/系统的显式禁用策略。
 
-## 开关、共享与自定义
+## 模型白名单与命令
 
-| 命令 | 行为 |
+```text
+/purge on                            开启；兼容 apply
+/purge off                           关闭；兼容 revert
+/purge status                        查看开关和模型范围
+/purge models                        查看范围与模型目录
+/purge models list flash             按标识/名称搜索
+/purge models all                    全部会话模型，包括未来新增模型
+/purge models only provider/model ... 只选择这些模型，替换完整名单
+/purge models add provider/model ...  增加白名单条目
+/purge models remove provider/model ... 移除条目
+/purge models none                   清空名单，不改总开关
+/purge models default                恢复保守 Flash 兼容范围
+```
+
+### 例：免费 Flash + DeepSeek 1017 + DeepSeek Pro
+
+确认这三个模型都出现在你的目录中后：
+
+```text
+/purge models only opencode/deepseek-v4.1-flash-free deepseek/deepseek-flash deepseek/deepseek-v4-pro
+/purge on
+```
+
+| 示例 | 精确标识 |
 | --- | --- |
-| `/purge on` | 开启，下次主请求生效；兼容 `/purge apply` |
-| `/purge off` | 停止后续注入、清掉提示词缓存；兼容 `/purge revert` |
-| `/purge status` | 查看开关状态 |
+| OpenCode 免费 Flash | `opencode/deepseek-v4.1-flash-free` |
+| DeepSeek Flash 1017 | `deepseek/deepseek-flash` |
+| DeepSeek Pro | `deepseek/deepseek-v4-pro` |
 
-命令执行本身不调用模型，照常受原生审批限制。`purge` 若已被别的命令占用，改用 `/dsh-purge on|off|status`。多个目录指定同一个 `home` 时开关共享；不必逐个会话开启。
+这不是硬编码的支持列表；其他模型使用目录里的实际标识即可。`[x]` 表示已选中，不代表总开关已开启。ID 区分大小写，可能包含 `/`，请完整复制，不用显示名称代替。`only/add` 拒绝未知 ID、整个操作失败时不部分保存；`remove` 可删除离线条目。重复条目去重，不支持 `provider/*` 或正则；全部模式须明确使用 `models all`。
 
-数据文件：
+全部模式下，先用 `only ...` 或 `none` 明确转成白名单，再 `add/remove`，不会偷偷生成当前目录快照。命令本身不调用模型，照常受原生 read/edit 权限约束；`purge` 被占用时改用 `/dsh-purge`。
+
+更详细的配置、别名和兼容规则见 **[模型范围说明](docs/MODEL-POLICY.md)**。
+
+## 数据、自定义、关闭与卸载
 
 ```text
 <home>/
-├── prompt-inject.md                   # 可选：自己的提示词
+├── prompt-inject.md                 # 可选自定义原提示词
 └── dsh-purge/
-    └── opencode-config.json            # enabled 布尔开关及兼容选项
+    └── opencode-config.json          # enabled + modelPolicy
 ```
 
-- `prompt-inject.md` 不存在或为空时，使用原项目内置的提示词；不会自动创建或覆盖用户文件。
-- 自定义提示词保存后，下次请求自动重读，不需要面板。上限 512 KiB。
-- 状态文件缺失时默认关闭；损坏或读不到时不注入，保留宿主原请求，不自行修复或扩大权限。
-- 兼容 `capabilityProtocol`、`postPrompt`、`postPromptOrder`；其他退休功能的字段不再产生动作。
+- 提示词文件不存在/空白时使用原内置文本，不自动覆盖用户文件。保存自定义提示词后，下次主请求读取，上限 512 KiB。
+- 配置/名单损坏、超限或读取失败时不注入，不自动修复或扩大范围。兼容 `capabilityProtocol`、`postPrompt`、`postPromptOrder`。
+- 多个目录共用同一个 `home` 时状态共享；程序目录与私有数据目录不要混放，不要提交账号配置或私人提示词。
+- **关闭**：`/purge off` 停止后续注入、清掉提示词缓存；保留轻量 hook/命令便于再开启。
+- **升级**：使用新程序目录，只更新插件路径，保留数据；按配置监听自动加载，不自动重启宿主。
+- **卸载**：从配置移除本插件条目，自动注销 hook/命令；用户数据不自动删除。
+- **不能倒退的部分**：已发请求、历史回答、费用和实际文件操作不会因关闭/卸载消失。不会擅自清历史、回滚工作区。ESM 模块由宿主管理，不承诺关闭后强制回收每个字节。
 
-## 关闭、升级和卸载
+## 与原版的差异
 
-**临时关闭**：`/purge off`。后续请求恢复为不追加插件提示词的状态，保留轻量控制命令/hook，方便重新开启。
+保留原默认提示词、解码函数、`rewritePromptAssembly` 和相关文字处理，不另写类似提示词冒充原版。仅做 OpenCode 接口适配与模型选择。
 
-**升级**：替换程序目录，保留 `home` 数据目录与原有配置；建议使用新的版本目录并只更新 `package` 路径，避免覆盖正在加载的文件。按 OpenCode 的配置加载机制生效，不自动重启宿主。
-
-**完全卸载**：从 OpenCode 配置删除本插件条目；插件卸载时注销 hook 和命令。不自动删私有数据，确认不需要后再自行清理。
-
-**回滚边界**：开关只影响下一次请求；已经发出的请求、回答、费用及模型执行过的文件操作不会消失。不会自动清聊天、回退历史或覆盖工作区。ESM 模块由宿主管理，不能承诺关闭后立刻回收每一个已分配字节。
-
-## 与原版的区别
-
-本项目只保留上述 Flash 使用路径，不是完整的 DSH 功能复刻：
-
-- 保留原内置提示词、解码函数、`rewritePromptAssembly` 及相关文字处理，**不是另写一个类似提示词冒充原版**。
-- 移除 React 面板、RPC、Drill 工具及其 Skills、服务器/扫描管理、子代理调度、历史回退、自动重试/续跑、Worker 和 API 鉴权。
-- 原网络目标卡 `ownServerNote` 在适配边界返回空串，不再读取服务器登记或发现 DSH_HOME。此差异见 `SOURCE-MAP.json`。
-- 不把 OpenCode 原生段落交给 DSH 清洗器，不打 ASAR/二进制补丁，不修改权限策略。
-- 提示词仍会增加模型输入 Token；没有常驻轮询不代表所有本地开销或调用费用为零。
+移除原 React 面板、RPC、Drill/附带 Skills、服务器/扫描管理、子代理调度、历史回退、重试/续跑、Worker 与 API 鉴权。原网络目标卡 `ownServerNote` 在适配边界返回空串，不发现 DSH_HOME 或读取服务器登记。不将宿主段落交给 DSH 清洗器，不移植其二进制补丁。完整边界记录在 `SOURCE-MAP.json`。
 
 ## 原作者、来源与许可
 
 | 层级 | 来源 |
 | --- | --- |
 | **原作者** | [YuJunZhiXue](https://github.com/YuJunZhiXue)，提交署名“叫我小杨同学”，LICENSE 署名“小杨” |
-| **原仓库** | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)；本次核查返回 404，仍保留原链接 |
-| 镜像存档者 | [mmparko/dsh-purge](https://github.com/mmparko/dsh-purge)，依据镜像中保留的 `MIRROR-NOTICE.md` |
-| **本次实际 fork 来源** | [ZhekaiZheng/dsh-purge](https://github.com/ZhekaiZheng/dsh-purge)，GitHub fork 关系保留 |
-| OpenCode 移植维护 | [tuoPzf/dsh-purge-opencode](https://github.com/tuoPzf/dsh-purge-opencode)，仅维护独立适配与精简，不主张原代码/提示词原创 |
+| **原仓库** | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)，核查时返回 404，仍保留原链接 |
+| 镜像存档者 | [mmparko/dsh-purge](https://github.com/mmparko/dsh-purge)，依据原 `MIRROR-NOTICE.md` |
+| **实际 fork 来源** | [ZhekaiZheng/dsh-purge](https://github.com/ZhekaiZheng/dsh-purge) |
+| 移植维护 | [tuoPzf/dsh-purge-opencode](https://github.com/tuoPzf/dsh-purge-opencode)，不主张原代码/提示词原创 |
 
-- 原版版本：**1.1.71**；原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。
-- 使用的镜像提交：[`033e6bd1e0f101352b39075ecd0d758ffef26b76`](https://github.com/ZhekaiZheng/dsh-purge/commit/033e6bd1e0f101352b39075ecd0d758ffef26b76)。其相对快照只新增镜像说明；原 Git 历史保留。
-- 本仓库的 `main` 是 OpenCode 移植，继承的 `master`/旧 tag 是上游历史，**不要把上游旧 tag 当 OpenCode 安装包**。
-- 原始 [LICENSE](LICENSE)、[镜像说明](MIRROR-NOTICE.md)、[原中文 README](docs/upstream/README.zh-CN.md)、[原英文 README](docs/upstream/README.md) 原样保留。镜像说明描述的是其备份时的历史状态，不表示本精简版包含那些原功能。
-- 原 LICENSE 标为 MIT，但原 README/镜像说明另有**署名、非营利、禁止卖课/卖插件/卖 token/倒卖及用途限制**。此处完整保留两种表述，不自行裁定其法律效力，也不把它们改写成无条件商业授权。使用或再分发前请一并阅读；本移植免费、非营利。
-- 请保留原作者与完整来源链，不隐瞒来源或冒充原创。仅用于合法、合规、获得授权的研究和个人使用，遵守平台及模型供应商规则。
+原版 **1.1.71**；原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`，使用镜像提交 [`033e6bd1e0f101352b39075ecd0d758ffef26b76`](https://github.com/ZhekaiZheng/dsh-purge/commit/033e6bd1e0f101352b39075ecd0d758ffef26b76)。镜像相对原快照只增加说明。原作者提交历史保留用于溯源；本仓库仅提供当前 OpenCode 发行版本，不再保留旧发行下载/标签入口。
+
+原始 [LICENSE](LICENSE)、[镜像说明](MIRROR-NOTICE.md)、[原中文 README](docs/upstream/README.zh-CN.md) 和 [原英文 README](docs/upstream/README.md) 原样保留。镜像说明是备份时的历史记录，不表示本精简版包含其全部原功能。
+
+原 LICENSE 为 MIT，但原 README/镜像声明另有**署名、非营利、禁止卖课/卖插件/卖 token/倒卖及用途限制**。完整保留这些表述，不裁定法律差异，不改写为无条件商业授权。使用/再分发前请一并阅读；本移植免费、非营利，仅用于合法合规的个人使用与授权研究，遵守平台和模型供应商规则。
 
 ## 开发与验证
-
-源码与 8 个保留上游文件在 `upstream/`；构建逐文件校验 `upstream-manifest.json` 的 SHA-256，再生成运行模块及 `SOURCE-MAP.json`。默认/自定义组装结果有精简前原模块的独立哈希基准。
 
 ```sh
 npm ci --ignore-scripts
@@ -166,6 +170,8 @@ npm test
 npm run test:integration
 ```
 
-集成测试需要 PATH 中有 **OpenCode 2.0.32**，在 Linux 使用独立 HOME、数据库、全局配置和 loopback 模拟供应商；专用 transport 会拒绝非 fixture 的模型 HTTP 目标，不操作现用共享服务或真实模型账号。`/proc` 采样是 Linux 专用的短测，不是长期独占内存保证。
+`upstream-manifest.json` 固定 8 个保留上游文件的 SHA-256。构建从原文件生成 `runtime/original.js` 和 `SOURCE-MAP.json`，默认/自定义组装结果有独立原版哈希基准。
 
-已验收：**9 项单测、12 项真实宿主隔离集成**，独立 Release 包再次通过同样 12 项集成，覆盖免费/普通 Flash/1017、同会话模型切换、双目录共享开关、原生拒绝、关闭/卸载后的请求与工具定义对比。验收摘要随 Release 提供，不上传本机配置、凭据、聊天或测试数据库。
+**15 项单测、16 项真实 OpenCode 2.0.32 隔离集成**，独立解压运行包再次通过同样 16 项集成。验证全选、精确白名单、命名空间 ID、空名单、增删、跨目录开关、权限拒绝、损坏配置、关闭/卸载以及不增加 Worker。
+
+集成需要 PATH 中的 OpenCode，使用 Linux 独立 HOME/数据库和 loopback 模拟供应商，并拒绝非 fixture 的模型 HTTP 目标；不操作现用共享服务，不用真实模型账号。测试验证选择与隔离逻辑，**不是所有真实模型效果或长期内存的保证**。验收摘要随 Release 提供，不上传本机配置、凭据、聊天或数据库。

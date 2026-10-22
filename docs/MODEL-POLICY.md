@@ -1,6 +1,6 @@
-# 全模型与白名单（未发布开发功能）
+# 全模型与白名单
 
-本地分支：`model-whitelist`。**目前只修改源码和隔离测试，没有更新现用安装、修改用户数据，也没有推送 GitHub/发布新 Release。** 已发布的 `1.1.71-opencode.3-clean` 不包含此功能。
+适用于当前 `1.1.71-opencode.4-models`。程序支持全部模型和精确白名单，但不会在安装/升级时自动开启全部模型。
 
 ## 支持范围
 
@@ -34,10 +34,10 @@
 
 默认命令名被占用时仍改用 `/dsh-purge`。命令本身不发模型请求；查看受原生 read 权限约束，改动受 edit 权限约束。命令会留下不自动续跑的状态回执。
 
-### 例：只使用免费 Flash 与 DeepSeek 1017
+### 例：免费 Flash、DeepSeek 1017 与 DeepSeek Pro
 
 ```text
-/purge models only opencode/deepseek-v4.1-flash-free deepseek/deepseek-flash
+/purge models only opencode/deepseek-v4.1-flash-free deepseek/deepseek-flash deepseek/deepseek-v4-pro
 /purge on
 ```
 

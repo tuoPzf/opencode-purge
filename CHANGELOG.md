@@ -1,28 +1,13 @@
-# Changelog
+# 当前版本
 
-## Unreleased — model-whitelist
+## 1.1.71-opencode.4-models
 
-- 仅本地源码开发，未推送/发布，也未修改本机现用安装或用户状态。
-- 扩展为所有可用于 OpenCode 会话主请求的模型可选，支持 `modelPolicy` 的 all / whitelist 两种模式。
-- 新增 `/purge models list|all|only|add|remove|none|default`，精确按 providerID/modelID 选择、共享开关与白名单，不自动启用。
-- 缺少新配置时保持旧 Flash 范围，显式选择后才扩大；损坏配置不回退为全开。
-- 继续保留原生审批、工具与宿主上下文；原提示词处理核心不变，不恢复 DSH 二进制补丁。
+- 原 dsh-purge 1.1.71 的非官方 OpenCode V2 精简移植；原作者 YuJunZhiXue、完整来源链与原始许可声明保留。
+- 全模型可选及精确 providerID/modelID 白名单，不再硬锁 Flash；支持 OpenCode 免费 Flash、DeepSeek Flash 1017、Pro 等正常可用的会话模型。
+- `/purge models list|all|only|add|remove|none|default` 管理范围，总开关独立，不会因改名单自动开启。
+- 缺少显式范围时保持保守 Flash 兼容范围；损坏配置不回退为全开。
+- 原提示词核心不变；保留宿主说明、工具和原生审批，不移植 DSH 二进制补丁。
+- 无面板、RPC、Drill、历史回退、自动重试/续跑、Worker 或 API 凭据读取。
+- 15 项单测、16 项真实宿主隔离集成；独立发行包再次验证。
 
-## 1.1.71-opencode.3-clean
-
-- 开发依赖锁文件改用公开 `registry.npmjs.org` 地址，修复外部构建与 GitHub CI 无法解析原镜像的问题。
-- 保留全部依赖版本与 integrity；运行时代码与 `.2-clean` 完全相同，用户配置和提示词无需迁移。
-- 推荐新的源码安装和下载使用本版本；原 `.2-clean` 运行包不受此开发依赖问题影响。
-
-## 1.1.71-opencode.2-clean
-
-首次公开的 OpenCode 精简移植版本；基于原作者 YuJunZhiXue 的 dsh-purge 1.1.71，经 ZhekaiZheng 镜像 fork，原历史、许可证与来源链保留。
-
-- 支持 OpenCode 的免费/普通 DeepSeek V4.1 Flash，以及 DeepSeek V4.1 Flash 1017。
-- 同一旧会话选择目标模型即自动注入，切换模型无需另开会话；支持全局加载与共享开关。
-- 保留原源码提示词组装，不替换宿主说明、审批或工具目录。
-- 精简为一个 context hook 和一个用户控制命令；移除面板、Drill、回退、重试/续跑、Worker、RPC 和 API 鉴权。
-- 新增完整安装、开启/关闭、升级/卸载、来源与限制说明。
-- 验收：9 项单测、12 项真实 OpenCode 2.0.32 隔离集成；发行包再次独立验证。
-
-上游旧版本号和 tag 属于原 DSH 产品，不表示本 OpenCode 移植支持其中的完整功能。
+本仓库只提供当前发行入口。旧安装包、旧 Release 和旧版本标签不再维护或提供；保留原作者 Git 历史、LICENSE、原 README 与镜像说明用于署名和溯源。
