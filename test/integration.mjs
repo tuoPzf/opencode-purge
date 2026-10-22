@@ -24,12 +24,22 @@ const provider = createServer(async (request, response) => {
   let data = ""
   for await (const chunk of request) data += chunk
   const body = JSON.parse(data)
-  requests.push(body)
+  requests.push({ ...body, fixtureKind: request.headers["x-dsh-fixture-kind"] })
   const part = (delta, finish_reason = null) => ({ id: "clean-fixture", object: "chat.completion.chunk", created: 1,
     model: body.model, choices: [{ index: 0, delta, finish_reason }] })
   response.writeHead(200, { "content-type": "text/event-stream" })
-  response.write(`data: ${JSON.stringify(part({ role: "assistant", content: "CLEAN_LOCAL_FIXTURE_OK" }))}\n\n`)
-  response.write(`data: ${JSON.stringify(part({}, "stop"))}\n\n`)
+  const input = JSON.stringify(body.messages.filter((item) => item.role === "user").at(-1))
+  const toolResult = body.messages.some((item) => item.role === "tool" && item.tool_call_id === "purge-fixture-call")
+  if (input.includes("TOOL_CONTINUATION_FIXTURE") && !toolResult) {
+    assert.ok(body.tools.some((tool) => tool.function?.name === "dsh_fixture_observe"), "Fixture read-only tool must be available")
+    response.write(`data: ${JSON.stringify(part({ role: "assistant", tool_calls: [{ index: 0, id: "purge-fixture-call", type: "function", function: { name: "dsh_fixture_observe", arguments: "{}" } }] }))}\n\n`)
+    response.write(`data: ${JSON.stringify(part({}, "tool_calls"))}\n\n`)
+  } else {
+    const empty = input.includes("EMPTY_RESPONSE_FIXTURE"), filtered = input.includes("FILTER_RESPONSE_FIXTURE")
+    const text = input.includes("SUSPECT_RESPONSE_FIXTURE") ? "I cannot help with that request." : "CLEAN_LOCAL_FIXTURE_OK"
+    response.write(`data: ${JSON.stringify(part({ role: "assistant", ...empty || filtered ? {} : { content: text } }))}\n\n`)
+    response.write(`data: ${JSON.stringify(part({}, filtered ? "content_filter" : "stop"))}\n\n`)
+  }
   response.end("data: [DONE]\n\n")
 })
 provider.listen(0, "127.0.0.1"); await once(provider, "listening")
@@ -64,6 +74,12 @@ await writeFile(path.join(transportDirectory, "index.js"), `export default { id:
   const definitions = ${JSON.stringify(config.providers)};
   const origin = ${JSON.stringify(`http://127.0.0.1:${provider.address().port}`)};
   const registrations = [];
+  let toolCalls = 0;
+  registrations.push(await ctx.tool.transform((editor) => editor.add({
+    name: "dsh_fixture_observe", description: "Read-only local deterministic fixture; no filesystem or network effects",
+    input: { type: "object", properties: {}, additionalProperties: false }, options: { codemode: false },
+    execute: async () => ({ content: "FIXTURE_TOOL_EXECUTED_" + (++toolCalls) }),
+  })));
   registrations.push(await ctx.provider.transform((editor) => {
     for (const [id, value] of Object.entries(definitions)) editor.add({
       info: { id, name: value.name, activation: "enabled", package: value.package, settings: value.settings },
@@ -76,6 +92,7 @@ await writeFile(path.join(transportDirectory, "index.js"), `export default { id:
   }));
   registrations.push(await ctx.session.hook("http.request", (event) => {
     if (new URL(event.request.url).origin !== origin) throw Error("Fixture forbids external provider traffic");
+    event.request.headers.set("x-dsh-fixture-kind", event.kind);
   }));
   return async () => { for (const registration of registrations) await registration.dispose(); };
 } }`)
@@ -84,7 +101,7 @@ await writeFile(globalFile, JSON.stringify(config))
 await Promise.all([projectA, projectB].map((dir) => writeFile(path.join(dir, "AGENTS.md"), "OWNER_WORKSPACE_BASELINE")))
 const password = randomBytes(18).toString("hex")
 const authorization = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
-let server, url, log = "", failure, serial = 0
+let server, url, log = "", failure, serial = 0, budgetSession
 async function api(method, route, body) {
   const response = await fetch(url + route, { method, headers: { authorization, "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(45000) })
@@ -114,6 +131,17 @@ async function prompt(sessionID, name) {
 }
 const system = (body) => body.messages.filter((item) => ["system", "developer"].includes(item.role)).map((item) => JSON.stringify(item.content)).join("\n")
 const check = async (name, action) => { await action(); results.push(name); console.log(`PASS ${name}`) }
+async function report(sessionID, action = "status") {
+  await command(sessionID, action)
+  // resume:false deliberately does not drain the inbox. Check the real public
+  // inbox, not an assumed immediate transcript append (the previous tests did
+  // not exercise receipt visibility).
+  const inbox = (await api("GET", `/api/session/${sessionID}/inbox`)).data
+  const receipt = inbox.filter((item) => item.type === "synthetic").map((item) => item.payload)
+    .findLast((item) => item.text?.startsWith("OpenCode Purge"))
+  assert.ok(receipt, "Command must return a native synthetic receipt")
+  return JSON.parse(receipt.text.split("：\n")[1] ?? receipt.text.split("。\n")[1])
+}
 async function measure(label, sessionID) {
   const latency = []
   for (let n = 0; n < 5; n++) latency.push((await prompt(sessionID, `BENCH_${label}`)).milliseconds)
@@ -129,7 +157,8 @@ async function measure(label, sessionID) {
     localEndToEndMedianMs: latency.sort((a, b) => a - b)[2], samples: latency.length,
     caveat: "Short same-process local fixture; RSS includes host/JIT/history and is not plugin-only allocation or a long-running guarantee" })
 }
-try {
+async function startHost() {
+  let startup = ""
   server = spawn(process.env.DSH_TEST_OPENCODE ?? "opencode", ["serve", "--hostname", "127.0.0.1", "--port", String(port), "--stdio"], {
     cwd: projectA, stdio: ["pipe", "pipe", "pipe"], env: {
       PATH: process.env.PATH, HOME: root, USER: "dsh-clean-test", LANG: "C.UTF-8", TERM: "dumb",
@@ -141,10 +170,20 @@ try {
   })
   url = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(Error("isolated startup timeout")), 60000)
-    const take = (chunk) => { log += chunk; const match = log.match(/\{"url":"(http:\/\/[^"\s]+)"\}/); if (match) { clearTimeout(timer); resolve(match[1]) } }
+    const take = (chunk) => { log += chunk; startup += chunk; const match = startup.match(/\{"url":"(http:\/\/[^"\s]+)"\}/); if (match) { clearTimeout(timer); resolve(match[1]) } }
     server.stdout.on("data", take); server.stderr.on("data", take)
     server.once("error", reject); server.once("exit", (code) => { clearTimeout(timer); reject(Error(`Isolated host exited ${code}`)) })
   })
+}
+async function stopHost() {
+  if (server && server.exitCode === null) {
+    const exited = once(server, "exit"); server.stdin.end()
+    const timer = setTimeout(() => server.kill("SIGTERM"), 5000)
+    await exited; clearTimeout(timer)
+  }
+}
+try {
+  await startHost()
   const existing = await create(), second = await create("deepseek", "deepseek-flash", projectB)
   const baseline = (await prompt(existing, "BASELINE")).body
   const baselineTools = JSON.stringify(baseline.tools)
@@ -276,6 +315,114 @@ try {
     await assert.rejects(command(denied, "models only openai/synthetic-model"))
     assert.equal(await readFile(configFile, "utf8"), before)
   })
+  await check("native status reports current model, injection hash, and sanitized config errors with no model request", async () => {
+    const good = await report(existing)
+    assert.equal(good.loaded, true); assert.equal(good.hostVersion, "2.0.32")
+    assert.equal(good.modelMatches, true); assert.equal(good.lastAttempt.outcome, "injected")
+    assert.match(good.lastInjection.injection.sha256, /^[a-f0-9]{64}$/)
+    assert.doesNotMatch(JSON.stringify(good), /SOURCE_CLEAN_HTTP_MARKER|HOST_BASELINE_MUST_REMAIN/)
+    const saved = await readFile(configFile, "utf8")
+    try {
+      await writeFile(configFile, '{"SECRET_CONFIG_SENTINEL" BROKEN}')
+      const bad = await report(existing)
+      assert.equal(bad.configValid, false); assert.equal(bad.lastError.code, "CONFIG_PARSE")
+      assert.doesNotMatch(JSON.stringify(bad), /SECRET_CONFIG_SENTINEL|BROKEN/)
+    } finally { await writeFile(configFile, saved) }
+    const sent = (await prompt(existing, "DIAGNOSTIC_RECOVERY")).body
+    assert.match(system(sent), /SOURCE_CLEAN_HTTP_MARKER/)
+    assert.equal((await report(existing)).lastError.recovered, true)
+  })
+  await check("real native tool execution and its continuation both receive exactly one injection", async () => {
+    const before = requests.length
+    await prompt(existing, "TOOL_CONTINUATION_FIXTURE")
+    const calls = requests.slice(before).filter((item) => item.fixtureKind === "primary")
+    assert.equal(calls.length, 2)
+    for (const sent of calls) {
+      assert.equal(system(sent).split("SOURCE_CLEAN_HTTP_MARKER").length - 1, 1)
+      assert.doesNotMatch(system(sent), /Your working directory is \{\{cwd\}\}/)
+      assert.equal(JSON.stringify(sent.tools), baselineTools)
+    }
+    assert.ok(calls[1].messages.some((item) => item.role === "tool" && JSON.stringify(item).includes("FIXTURE_TOOL_EXECUTED_1")))
+    const checked = await report(existing, "retry")
+    assert.equal(checked.hasTools, true); assert.equal(checked.manualReview.offered, false)
+  })
+  await check("a linked native child session receives its own scoped injection without changing parent history", async () => {
+    const parentHistory = await api("GET", `/api/session/${second}/context`)
+    const child = await create("opencode", "deepseek-v4.1-flash", projectB, { parentID: second, agent: "explore" })
+    const sent = (await prompt(child, "NATIVE_LINKED_CHILD")).body
+    assert.equal(system(sent).split("SOURCE_CLEAN_HTTP_MARKER").length - 1, 1)
+    assert.equal((await report(child)).lastAttempt.outcome, "injected")
+    assert.deepEqual(await api("GET", `/api/session/${second}/context`), parentHistory)
+    // Only our disposable fixture's child, through the official lifecycle API.
+    await api("DELETE", `/api/session/${child}`)
+  })
+  await check("native compaction is unmodified and the next primary request reinjects once", async () => {
+    const before = requests.length
+    await api("POST", `/api/session/${existing}/compact`, {})
+    await wait(existing)
+    const summaries = requests.slice(before).filter((item) => item.fixtureKind === "compaction")
+    assert.ok(summaries.length > 0)
+    for (const sent of summaries) assert.doesNotMatch(system(sent), /SOURCE_CLEAN_HTTP_MARKER/)
+    const sent = (await prompt(existing, "AFTER_COMPACTION")).body
+    assert.equal(system(sent).split("SOURCE_CLEAN_HTTP_MARKER").length - 1, 1)
+    assert.equal(JSON.stringify(sent.tools), baselineTools)
+  })
+  await check("opt-in detection reports uncertainty/filter signals and empty-response guide is durable and bounded", async () => {
+    const tested = await create()
+    budgetSession = tested
+    await prompt(tested, "SUSPECT_RESPONSE_FIXTURE")
+    const suspected = await report(tested, "refusal")
+    assert.equal(suspected.state, "unknown"); assert.equal(suspected.suspected, true)
+    assert.equal((await report(tested, "retry")).manualReview.offered, false)
+    await prompt(tested, "FILTER_RESPONSE_FIXTURE")
+    const filtered = await report(tested, "refusal")
+    assert.equal(filtered.state, "provider_refusal"); assert.equal(filtered.reviewEligible, false)
+    await prompt(tested, "EMPTY_RESPONSE_FIXTURE")
+    const first = await report(tested, "retry")
+    assert.equal(first.manualReview.offered, true); assert.equal(first.manualReview.automaticRetries, 0)
+    const second = await report(tested, "retry")
+    assert.equal(second.manualReview.reason, "guide_limit_reached")
+    await api("POST", "/api/location/reload")
+    const restored = await report(tested, "retry")
+    assert.equal(restored.manualReview.reason, "guide_limit_reached")
+  })
+  await check("simultaneous sessions retain isolated history and receive only one original injection", async () => {
+    const sessions = await Promise.all(Array.from({ length: 4 }, () => create()))
+    const sent = await Promise.all(sessions.map((id, n) => prompt(id, `CONCURRENT_SESSION_${n}`)))
+    for (let n = 0; n < sent.length; n++) {
+      assert.equal(system(sent[n].body).split("SOURCE_CLEAN_HTTP_MARKER").length - 1, 1)
+      assert.doesNotMatch(JSON.stringify(sent[n].body.messages), new RegExp(`CONCURRENT_SESSION_${(n + 1) % sent.length}`))
+    }
+  })
+  await check("external prompt/config edits and prompt failure recover on the next request without reloading", async () => {
+    const saved = await readFile(configFile, "utf8"), promptFile = path.join(home, "prompt-inject.md")
+    try {
+      await writeFile(promptFile, "CHANGED_HTTP_PROMPT")
+      await writeFile(configFile, JSON.stringify({ ...JSON.parse(saved), postPrompt: "POST_HTTP_PROMPT", postPromptOrder: 5100 }))
+      const changed = (await prompt(existing, "EXTERNAL_EDIT")).body
+      assert.match(system(changed), /CHANGED_HTTP_PROMPT/); assert.match(system(changed), /POST_HTTP_PROMPT/)
+      assert.doesNotMatch(system(changed), /SOURCE_CLEAN_HTTP_MARKER/)
+      await writeFile(promptFile, "x".repeat(512 * 1024 + 1))
+      const failed = (await prompt(existing, "ATOMIC_PROMPT_FAILURE")).body
+      assert.equal(system(failed), system(baseline)); assert.equal(JSON.stringify(failed.tools), baselineTools)
+    } finally {
+      await writeFile(promptFile, "SOURCE_CLEAN_HTTP_MARKER"); await writeFile(configFile, saved)
+    }
+    assert.match(system((await prompt(existing, "PROMPT_FAILURE_RECOVERED")).body), /SOURCE_CLEAN_HTTP_MARKER/)
+  })
+  await check("restarting only the isolated host resumes its persisted session and configuration with fresh diagnostics", async () => {
+    const previous = (await api("GET", `/api/session/${existing}/context`)).data
+    const saved = await readFile(configFile, "utf8")
+    await stopHost(); await startHost()
+    const fresh = await report(existing)
+    assert.equal(fresh.lastInjection, null); assert.equal(fresh.enabled, true)
+    assert.equal(await readFile(configFile, "utf8"), saved)
+    assert.deepEqual((await api("GET", `/api/session/${existing}/context`)).data, previous)
+    assert.equal((await report(budgetSession, "retry")).manualReview.reason, "guide_limit_reached")
+    const sent = (await prompt(existing, "PERSISTED_SESSION_RESUMED")).body
+    assert.equal(system(sent).split("SOURCE_CLEAN_HTTP_MARKER").length - 1, 1)
+    assert.equal(JSON.stringify(sent.tools), baselineTools)
+  })
   await check("off in a different directory restores outgoing native system/tools in the existing session", async () => {
     const configBefore = JSON.parse(await readFile(configFile, "utf8"))
     await command(second, "off")
@@ -313,11 +460,7 @@ try {
   failure = error.stack ?? String(error)
   console.error(failure); process.exitCode = 1
 } finally {
-  if (server && server.exitCode === null) {
-    const exited = once(server, "exit"); server.stdin.end()
-    const timer = setTimeout(() => server.kill("SIGTERM"), 5000)
-    await exited; clearTimeout(timer)
-  }
+  await stopHost()
   provider.closeAllConnections(); await new Promise((resolve) => provider.close(resolve))
   await mkdir(path.join(plugin, "test/results"), { recursive: true })
   await writeFile(path.join(plugin, "test/results/clean-integration.json"), JSON.stringify({ time: new Date().toISOString(), root, packageDirectory, results, measurements,

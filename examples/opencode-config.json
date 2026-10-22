@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "modelPolicy": {
+    "mode": "whitelist",
+    "models": []
+  }
+}

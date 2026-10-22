@@ -1,3 +1,5 @@
+import { PurgeError } from "./errors.js"
+
 const openCodeIDs = new Set(["deepseek-v4.1-flash", "deepseek-v4.1-flash-free"])
 
 export function modelKey(model) {
@@ -31,7 +33,10 @@ function legacyTarget(model) {
 
 export function matchesPolicy(model, policy) {
   if (policy === undefined) return legacyTarget(model)
-  return policy.mode === "all" || policy.models.includes(modelKey(model))
+  return policy.mode === "all" || policy.models.some((spec) => {
+    const slash = spec.indexOf("/")
+    return model.providerID === spec.slice(0, slash) && model.id === spec.slice(slash + 1)
+  })
 }
 
 export async function isTarget(model, registry, policy) {
@@ -39,7 +44,8 @@ export async function isTarget(model, registry, policy) {
   if (policy !== undefined || model.providerID !== "deepseek" || model.id !== "deepseek-flash") return matchesPolicy(model, policy)
   // Missing policy preserves the old Flash-only behavior, including alias checks.
   // Explicit all/whitelist selections intentionally have no family/name lock.
-  const { data } = await registry.list()
+  let data
+  try { ({ data } = await registry.list()) } catch { throw new PurgeError("MODEL_CATALOG") }
   const entry = data.find((item) => item.providerID === model.providerID && item.id === model.id)
   return entry ? legacyTarget(entry) : false
 }
@@ -52,8 +58,7 @@ export function changePolicy(current, operation, models, inventory) {
   const selected = [...new Set(models.map(modelSpec))]
   if (!selected.length) throw Error(`models ${operation} needs at least one providerID/modelID`)
   if (operation !== "remove") {
-    const available = new Set(inventory.map(modelKey))
-    const unknown = selected.filter((key) => !available.has(key))
+    const unknown = selected.filter((key) => !inventory.some((item) => matchesPolicy(item, { mode: "whitelist", models: [key] })))
     if (unknown.length) throw Error(`Models not found in the current catalog: ${unknown.join(", ")}`)
   }
   if (operation === "only") return { mode: "whitelist", models: selected }

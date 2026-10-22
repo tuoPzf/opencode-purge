@@ -38,5 +38,9 @@ const result = await build({
 })
 await writeFile(path.join(root, "SOURCE-MAP.json"), JSON.stringify({ upstream: manifest.commit,
   declarations: mapping, inputs: Object.keys(result.metafile.inputs),
-  adaptation: "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed." }, null, 2) + "\n")
+  adaptation: "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed.",
+  adapter: { file: "adapter/state.js", omittedSection: { name: "deployment:persona-suffix", text: "Your working directory is {{cwd}}." },
+    reason: "Only the exact DSH-generated identity suffix is omitted at the OpenCode boundary. Native directory instructions and custom prompt placeholders are preserved." },
+  bytesInRuntime: Object.fromEntries(Object.entries(Object.values(result.metafile.outputs)[0].inputs).map(([name, value]) => [name, value.bytesInOutput])),
+}, null, 2) + "\n")
 console.log(`Verified ${Object.keys(manifest.files).length} pinned source files; built prompt-only original runtime.`)

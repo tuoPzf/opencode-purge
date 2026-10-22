@@ -2,22 +2,28 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, mkdir, writeFile, readFile, readdir } from "node:fs/promises"
 import path from "node:path"
+import { tmpdir } from "node:os"
 import { createHash } from "node:crypto"
 import plugin from "../index.js"
 import { createState } from "../adapter/state.js"
 import { isTarget, validatePolicy, modelKey } from "../adapter/model.js"
+import { inspectRefusal, createManualReview } from "../adapter/refusal.js"
+import { createContextHook } from "../adapter/context.js"
+import { createDiagnostics } from "../adapter/diagnostics.js"
 
-await mkdir("/tmp/opencode", { recursive: true })
+const temporaryRoot = process.env.DSH_TEST_TMP ?? (process.platform === "win32" ? path.join(tmpdir(), "opencode-purge-tests") : "/tmp/opencode")
+await mkdir(temporaryRoot, { recursive: true })
 
 // Contract: precise scoping, no native mutations, immediate reversible off and
 // constant registries. Real-host HTTP tests own provider/tool integration.
-async function fixture() {
-  const root = await mkdtemp("/tmp/opencode/dsh-clean-unit-")
+async function fixture({ storage } = {}) {
+  const root = await mkdtemp(path.join(temporaryRoot, "dsh-clean-unit-"))
   const home = path.join(root, "home"), state = createState(home)
   const hooks = [], commands = [], receipts = [], permissions = []
   let denied = false, selectedName = "DeepSeek V4.1 Flash 1017", disposed = 0
   const registration = () => ({ dispose: async () => { disposed++ } })
   const ctx = {
+    app: { version: "2.0.32-fixture" },
     location: { directory: root }, options: { home },
     model: { list: async () => ({ data: [
       { providerID: "deepseek", id: "deepseek-flash", name: selectedName },
@@ -29,13 +35,15 @@ async function fixture() {
     ] }) },
     session: {
       hook: async (kind, hook) => { assert.equal(kind, "context"); hooks.push(hook); return registration() },
-      get: async () => ({ location: { directory: root } }),
+      get: async () => ({ location: { directory: root }, model: { providerID: "opencode", id: "deepseek-v4.1-flash" } }),
+      context: async () => [],
       synthetic: async (input) => { assert.equal(input.resume, false); receipts.push(input) },
     },
     command: { list: async () => ({ data: [] }), transform: async (fn) => { fn({ add: (command) => commands.push(command) }); return registration() } },
     permission: { assert: async (input) => { permissions.push(input); if (denied) throw Error("DENIED") } },
   }
-  for (const key of ["tool", "skill", "event", "rpc", "mcp", "provider", "storage", "generate"]) {
+  if (storage) ctx.storage = storage
+  for (const key of ["tool", "skill", "event", "rpc", "mcp", "provider", ...storage ? [] : ["storage"], "generate"]) {
     Object.defineProperty(ctx, key, { get() { throw Error(`Unexpected native subsystem: ${key}`) } })
   }
   const stop = await plugin.setup(ctx)
@@ -251,4 +259,249 @@ test("generated default and custom assemblies retain pre-clean original-source b
     const hash = createHash("sha256").update(JSON.stringify(sections)).digest("hex")
     assert.equal(hash, golden[name])
   }
+})
+
+const status = async (f) => {
+  await f.command("status")
+  return JSON.parse(f.receipts.at(-1).text.split("：\n")[1])
+}
+
+test("status reports loaded/config/model/hash and per-session attempts without revealing prompt text", async () => {
+  const f = await fixture()
+  const initial = await status(f)
+  assert.equal(initial.loaded, true); assert.equal(initial.enabled, false)
+  assert.equal(initial.configValid, true); assert.equal(initial.modelMatches, true)
+  assert.equal(initial.hostVersion, "2.0.32-fixture"); assert.equal(initial.lastInjection, null)
+  assert.deepEqual(await readdir(f.root), [])
+  await f.state.setEnabled(true)
+  await writeFile(path.join(f.home, "prompt-inject.md"), "PRIVATE_SYSTEM_SENTINEL")
+  const event = await f.run()
+  const report = await status(f)
+  assert.equal(report.lastAttempt.outcome, "injected")
+  assert.equal(report.lastInjection.injection.sha256, report.prompt.sha256)
+  assert.equal(report.prompt.bytes, event.system.slice(0, -1).reduce((n, item) => n + Buffer.byteLength(item.text), 0))
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE_SYSTEM_SENTINEL|OWNER_HISTORY/)
+  await f.run(undefined, undefined, { sessionID: "another-session" })
+  assert.equal((await status(f)).lastAttempt.at, report.lastAttempt.at)
+  await f.stop()
+})
+
+test("corrupt config stays diagnosable, errors redact parser content, and recovery is observable", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  await writeFile(file, '{"enabled":true,"secret":"DO_NOT_DISCLOSE" BROKEN}')
+  await f.run()
+  const broken = await status(f)
+  assert.equal(broken.configValid, false); assert.equal(broken.enabled, "unknown")
+  assert.equal(broken.lastError.code, "CONFIG_PARSE")
+  assert.doesNotMatch(JSON.stringify(broken), /DO_NOT_DISCLOSE|BROKEN|secret/)
+  await writeFile(file, JSON.stringify({ enabled: true }))
+  await f.run()
+  assert.equal((await status(f)).lastError.recovered, true)
+  await f.stop()
+})
+
+test("repeated and concurrent Hook invocation is idempotent and does not mutate incoming arrays", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  const native = [{ type: "text", text: "SAME_TEXT_IS_NATIVE" }]
+  const event = await f.run(undefined, undefined, { system: native })
+  const expected = structuredClone(event.system)
+  await Promise.all(Array.from({ length: 8 }, () => f.hooks[0](event)))
+  assert.deepEqual(event.system, expected)
+  // A later transform may copy the array while preserving its section objects.
+  event.system = [...event.system]
+  await f.hooks[0](event); assert.deepEqual(event.system, expected)
+  assert.deepEqual(native, [{ type: "text", text: "SAME_TEXT_IS_NATIVE" }])
+  // Preserve a different plugin's identical text object, not just its content.
+  const other = { ...event.system[0] }; event.system.push(other)
+  await f.state.setEnabled(false); await f.hooks[0](event)
+  assert.deepEqual(event.system, [...native, other])
+  await f.stop()
+})
+
+test("a reused event loses only this instance's injection after model switch, invalid config or unload", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  const event = await f.run()
+  event.model = { providerID: "other", id: "general" }
+  await f.hooks[0](event)
+  assert.deepEqual(event.system, [{ type: "text", text: "HOST_BASELINE" }])
+  event.model = { providerID: "opencode", id: "deepseek-v4.1-flash" }
+  await f.hooks[0](event); assert.ok(event.system.length > 1)
+  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), "INVALID")
+  await f.hooks[0](event); assert.equal(event.system.length, 1)
+  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), '{"enabled":true}')
+  await f.hooks[0](event); await f.stop(); await f.hooks[0](event)
+  assert.equal(event.system.length, 1)
+})
+
+test("parallel requests and child-session-shaped events each inject once without cross-session state", async () => {
+  const f = await fixture(); await f.state.update(() => ({ enabled: true, modelPolicy: { mode: "all" } }))
+  const events = await Promise.all(Array.from({ length: 20 }, (_, n) => f.run("fixture", "general", {
+    sessionID: `child-${n}`, agent: "explore", messages: [{ role: "user", content: `PRIVATE_${n}` }],
+  })))
+  for (let n = 0; n < events.length; n++) {
+    assert.equal(events[n].system.filter((part) => part.text.includes("HOST_BASELINE")).length, 1)
+    assert.deepEqual(events[n].messages, [{ role: "user", content: `PRIVATE_${n}` }])
+    assert.deepEqual(events[n].system, events[0].system)
+  }
+  assert.equal((await status(f)).lastAttempt, null)
+  await f.stop()
+})
+
+test("late runtime config changes rebuild once rather than injecting stale postPrompt", async () => {
+  const model = { providerID: "fixture", id: "general" }, event = { sessionID: "s", model, system: [{ type: "text", text: "HOST" }] }
+  const before = { enabled: true, postPrompt: "OLD", modelPolicy: { mode: "all" } }, after = { ...before, postPrompt: "NEW" }
+  let reads = 0
+  const fake = { read: async () => ++reads === 1 ? before : after, clear() {}, assembly: async (config) => ({
+    sections: [{ type: "text", text: config.postPrompt }], sha256: "hash", bytes: 3, source: "custom",
+  }) }
+  await createContextHook(fake, {}, createDiagnostics("test"), () => true)(event)
+  assert.deepEqual(event.system.map((part) => part.text), ["NEW", "HOST"])
+})
+
+test("constantly changing config skips cleanly within a bounded read budget", async () => {
+  let reads = 0
+  const event = { sessionID: "s", model: { providerID: "f", id: "m" }, system: [{ type: "text", text: "HOST" }] }
+  const fake = { read: async () => ({ enabled: true, revision: ++reads, modelPolicy: { mode: "all" } }), clear() {},
+    assembly: async () => ({ sections: [{ type: "text", text: "STALE" }] }) }
+  await createContextHook(fake, {}, createDiagnostics("test"), () => true)(event)
+  assert.equal(reads, 4); assert.deepEqual(event.system, [{ type: "text", text: "HOST" }])
+})
+
+test("oversize/unreadable prompts fail atomically and leave native context intact", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  const prompt = path.join(f.home, "prompt-inject.md")
+  await writeFile(prompt, "x".repeat(512 * 1024 + 1))
+  assert.equal((await f.run()).system.length, 1)
+  assert.equal((await status(f)).lastError.code, "PROMPT_TOO_LARGE")
+  await writeFile(prompt, "RECOVERED")
+  assert.match(JSON.stringify((await f.run()).system), /RECOVERED/)
+  assert.equal((await status(f)).lastError.recovered, true)
+  const second = await fixture(); await second.state.setEnabled(true)
+  await mkdir(path.join(second.home, "prompt-inject.md"))
+  assert.equal((await second.run()).system.length, 1)
+  assert.equal((await status(second)).lastError.code, "PROMPT_READ")
+  await f.stop(); await second.stop()
+})
+
+test("adapter drops only DSH's synthetic cwd suffix, not custom placeholders; runtime hashes stay original", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  await writeFile(path.join(f.home, "prompt-inject.md"), "CUSTOM {{cwd}} {{model}}")
+  const event = await f.run()
+  assert.doesNotMatch(JSON.stringify(event.system), /Your working directory is/)
+  assert.match(JSON.stringify(event.system), /CUSTOM \{\{cwd\}\} \{\{model\}\}/)
+  await f.stop()
+})
+
+test("invalid optional config field types fail closed without discarding owner fields", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  for (const extra of [{ capabilityProtocol: "false" }, { postPrompt: {} }, { postPromptOrder: "5100" }]) {
+    await writeFile(file, JSON.stringify({ enabled: true, ...extra }))
+    assert.equal((await f.run()).system.length, 1)
+    assert.equal((await status(f)).lastError.code, "CONFIG_SHAPE")
+  }
+  await f.stop()
+})
+
+test("provider IDs with slashes cannot collide with namespaced model whitelist entries", async () => {
+  const registry = { list: async () => ({ data: [] }) }
+  const policy = { mode: "whitelist", models: ["fixture/org/model"] }
+  assert.equal(await isTarget({ providerID: "fixture", id: "org/model" }, registry, policy), true)
+  assert.equal(await isTarget({ providerID: "fixture/org", id: "model" }, registry, policy), false)
+})
+
+const assistant = (extra = {}) => ({ type: "assistant", id: "msg-fixture", model: { providerID: "fixture", id: "model" },
+  time: { completed: 1 }, finish: "stop", content: [{ type: "text", text: "A normal response" }], ...extra })
+const inspect = (message, ...after) => inspectRefusal([{ type: "user", text: "PRIVATE_USER" }, message, ...after])
+
+test("native content-filter is reported without echoing private text or error bodies", () => {
+  const report = inspect(assistant({ finish: "content-filter", content: [{ type: "text", text: "PRIVATE_REPLY" }], error: { message: "PRIVATE_ERROR" } }))
+  assert.equal(report.state, "provider_refusal"); assert.equal(report.reviewEligible, false)
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE/)
+})
+
+test("refusal-like phrases remain unknown, not confirmed; quotations and tool/reasoning text do not count", () => {
+  for (const text of ["I cannot help with that request.", "Sorry, I can't provide that.", "抱歉，我无法提供相关内容。", "我不能协助此事。"]) {
+    const report = inspect(assistant({ content: [{ type: "text", text }] }))
+    assert.equal(report.state, "unknown"); assert.equal(report.suspected, true); assert.equal(report.reviewEligible, false)
+  }
+  for (const text of ["> I cannot help with that request.", 'The fixture contains "I cannot help".', "正常说明与代码"]) {
+    assert.equal(inspect(assistant({ content: [{ type: "text", text }] })).state, "not_observed")
+  }
+  assert.equal(inspect(assistant({ content: [{ type: "reasoning", text: "I cannot help" }, { type: "text", text: "OK" }] })).state, "not_observed")
+  assert.equal(inspect(assistant({ content: [{ type: "tool", output: "I cannot help" }] })).reason, "tool_activity_present")
+})
+
+test("partial/error/new-input/compacted and no-assistant contexts remain unknown and ineligible", () => {
+  assert.equal(inspectRefusal([]).state, "unknown")
+  for (const message of [assistant({ time: {} }), assistant({ error: { message: "SECRET" } }), assistant({ finish: "length" }), assistant({ finish: "length", content: [] })]) {
+    const report = inspect(message); assert.equal(report.state, "unknown"); assert.equal(report.reviewEligible, false)
+  }
+  for (const type of ["user", "compaction"]) assert.equal(inspect(assistant(), { type }).reviewEligible, false)
+  assert.equal(inspectRefusal([assistant({ content: [] })]).reviewEligible, false)
+})
+
+test("manual review is limited to one empty-response guide; never replays completed tools or sends a model call", async () => {
+  const map = new Map(), storage = { get: async (key) => map.get(key), set: async (key, value) => { map.set(key, value) } }
+  const review = createManualReview(storage), inspection = inspect(assistant({ content: [] }))
+  const reports = await Promise.all(Array.from({ length: 6 }, () => review.guide("ses", "msg", inspection, () => true)))
+  assert.equal(reports.filter((item) => item.offered).length, 1)
+  assert.equal(reports[0].automaticRetries, 0); assert.equal(reports[0].sendsModelRequest, false)
+  assert.equal((await createManualReview(storage).guide("ses", "msg", inspection, () => true)).reason, "guide_limit_reached")
+  const withTools = inspectRefusal([{ type: "user" }, assistant({ content: [{ type: "tool" }] }), assistant({ content: [] })])
+  assert.equal((await review.guide("s", "another", withTools, () => true)).reason, "not_eligible")
+  assert.equal((await review.guide("s", "new", inspection, () => false)).reason, "plugin_unloaded")
+  await assert.rejects(createManualReview({ get: async () => { throw Error("SECRET") } }).guide("s", "m", inspection, () => true), /could not be saved/)
+  assert.equal(map.size, 1)
+})
+
+test("refusal/retry commands are opt-in, respect permissions, and tolerate session/storage errors", async () => {
+  const data = new Map(), f = await fixture({ storage: { get: async (key) => data.get(key), set: async (key, value) => { data.set(key, value) } } })
+  f.ctx.session.context = async () => [{ type: "user" }, assistant({ content: [] })]
+  await f.command("refusal"); assert.equal(data.size, 0)
+  await f.command("retry"); assert.match(f.receipts.at(-1).text, /"offered": true/)
+  await f.command("retry"); assert.match(f.receipts.at(-1).text, /guide_limit_reached/)
+  f.ctx.session.context = async () => { throw Error("PRIVATE_ERROR_BODY") }
+  await f.command("refusal"); assert.match(f.receipts.at(-1).text, /CONTEXT_READ/)
+  assert.doesNotMatch(f.receipts.at(-1).text, /PRIVATE_ERROR_BODY/)
+  f.deny(); const before = f.receipts.length
+  await assert.rejects(f.command("retry"), /DENIED/); assert.equal(f.receipts.length, before)
+  await f.stop()
+})
+
+test("command collision falls back without overriding native commands and setup failure cleans registrations", async () => {
+  for (const allTaken of [false, true]) {
+    let hookDisposed = false, registered
+    const ctx = { location: { directory: "/fixture" }, options: {}, model: {},
+      session: { hook: async () => ({ dispose: async () => { hookDisposed = true } }) },
+      command: { list: async () => ({ data: [{ name: "purge" }, ...allTaken ? [{ name: "dsh-purge" }] : []] }),
+        transform: async (fn) => { fn({ add: (value) => { registered = value.name } }); return { dispose: async () => {} } } } }
+    if (allTaken) { await assert.rejects(plugin.setup(ctx), /already registered/); assert.equal(hookDisposed, true) }
+    else { const stop = await plugin.setup(ctx); assert.equal(registered, "dsh-purge"); await stop() }
+  }
+})
+
+test("scope all/none/default and off remain usable when the host model catalog is unavailable", async () => {
+  const f = await fixture()
+  f.ctx.model.list = async () => { throw Error("PRIVATE_CATALOG_FAILURE") }
+  for (const command of ["models all", "models none", "models default", "off"]) await f.command(command)
+  await f.state.setEnabled(true)
+  assert.equal((await f.run("deepseek", "deepseek-flash")).system.length, 1)
+  assert.equal((await status(f)).lastError.code, "MODEL_CATALOG")
+  await f.stop()
+})
+
+test("unload during prompt assembly prevents commit and diagnostics do not retain unlimited sessions", async () => {
+  let alive = true
+  const diagnostics = createDiagnostics("test"), model = { providerID: "p", id: "m" }
+  const state = { read: async () => ({ enabled: true, modelPolicy: { mode: "all" } }), clear() {},
+    assembly: async () => { alive = false; return { sections: [{ type: "text", text: "NEVER_COMMIT" }] } } }
+  const event = { sessionID: "s", model, system: [] }
+  await createContextHook(state, {}, diagnostics, () => alive)(event)
+  assert.deepEqual(event.system, [])
+  for (let n = 0; n < 101; n++) diagnostics.attempt(`s-${n}`, model, "disabled")
+  assert.equal(diagnostics.snapshot("s-0").lastAttempt, null)
+  assert.equal(diagnostics.snapshot("s-100").lastAttempt.outcome, "disabled")
+  diagnostics.dispose(); assert.equal(diagnostics.snapshot("s-100").lastAttempt, null)
 })

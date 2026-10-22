@@ -1,6 +1,6 @@
 # 全模型与白名单
 
-适用于当前 `1.1.71-opencode.4-models`。程序支持全部模型和精确白名单，但不会在安装/升级时自动开启全部模型。
+适用于 `1.1.71-opencode.4-models` 及向后兼容的 `.5-diagnostics`。程序支持全部模型和精确白名单，但不会在安装/升级时自动开启全部模型。
 
 ## 支持范围
 
@@ -29,10 +29,10 @@
 /purge models remove provider/model ... 从白名单移除模型
 /purge models none                    清空白名单，但不改总开关
 /purge models default                 删除显式范围设置，恢复旧版 Flash 兼容范围
-/purge status                         查看总开关及模型范围
+/purge status                         查看总开关及模型范围；.5 还含模型匹配、哈希和错误
 ```
 
-默认命令名被占用时仍改用 `/dsh-purge`。命令本身不发模型请求；查看受原生 read 权限约束，改动受 edit 权限约束。命令会留下不自动续跑的状态回执。
+默认命令名被占用时仍改用 `/dsh-purge`。命令本身不发模型请求；查看受原生 read 权限约束，改动受 edit 权限约束。命令会留下不自动续跑的状态回执；2.0.32 中先进入 pending inbox，客户端显示限制见 [诊断说明](DIAGNOSTICS.md)。
 
 ### 例：免费 Flash、DeepSeek 1017 与 DeepSeek Pro
 

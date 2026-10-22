@@ -20,5 +20,22 @@
     "upstream/lib/identity.js",
     "original-entry.js"
   ],
-  "adaptation": "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed."
+  "adaptation": "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed.",
+  "adapter": {
+    "file": "adapter/state.js",
+    "omittedSection": {
+      "name": "deployment:persona-suffix",
+      "text": "Your working directory is {{cwd}}."
+    },
+    "reason": "Only the exact DSH-generated identity suffix is omitted at the OpenCode boundary. Native directory instructions and custom prompt placeholders are preserved."
+  },
+  "bytesInRuntime": {
+    "upstream/lib/table-read.js": 461,
+    "upstream/lib/asset-table.js": 16645,
+    "upstream/lib/table-key.js": 370,
+    "clean:no-server-cards": 42,
+    "upstream/lib/capability-protocol.js": 2571,
+    "upstream/lib/identity.js": 30265,
+    "original-entry.js": 210
+  }
 }
