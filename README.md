@@ -1,12 +1,12 @@
-# ⚔️ OpenCode 模型破甲（dsh-purge-opencode）
+# ⚔️ OpenCode Purge · 模型破甲
 
-**OpenCode 破甲插件：将原 dsh-purge 的模型破甲提示词带到 OpenCode。**
+**OpenCode 模型破甲插件：将原 dsh-purge 的破甲提示词带到 OpenCode。**
 
 基于原版提示词与处理代码的独立插件，支持 **OpenCode 免费 DeepSeek V4.1 Flash、DeepSeek V4.1 Flash 1017、DeepSeek V4 Pro** 等模型。开启后，在选定模型的新旧会话中直接使用，不需要专用会话、侧栏或每次手动粘贴提示词。
 
 > **原作者：[YuJunZhiXue（叫我小杨同学 / 小杨）](https://github.com/YuJunZhiXue)**；原项目：[YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)。原仓库目前不可访问，本仓库实际 fork 自 [ZhekaiZheng/dsh-purge 镜像](https://github.com/ZhekaiZheng/dsh-purge)。**原提示词和核心代码不是我们原创；本项目也不是 DeepSeek 或 OpenCode 官方插件。** 完整来源链、原始声明和许可见下文。
 
-Model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge source. Supports OpenCode's free DeepSeek Flash and DeepSeek Flash 1017 / Pro, without a separate chat or panel. Unofficial port; native approvals remain enforced.
+OpenCode Purge is a model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge source. Supports OpenCode's free DeepSeek Flash and DeepSeek Flash 1017 / Pro, without a separate chat or panel. Unofficial port; native approvals remain enforced.
 
 ## 功能与边界
 
@@ -29,13 +29,13 @@ Model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge s
 
 ### 推荐：Release 运行包
 
-1. 在 [最新 Release](https://github.com/tuoPzf/dsh-purge-opencode/releases/latest) 下载 `.tgz`，用同页 `SHA256SUMS.txt` 校验。
+1. 在 [最新 Release](https://github.com/tuoPzf/opencode-purge/releases/latest) 下载 `.tgz`，用同页 `SHA256SUMS.txt` 校验。当前发行包名沿用 `dsh-purge-opencode`，重命名不影响安装和 `/purge` 命令。
 2. 解压到固定程序目录，例如 Linux/macOS：
 
    ```sh
-   mkdir -p "$HOME/.local/share/dsh-purge-opencode"
+   mkdir -p "$HOME/.local/share/opencode-purge"
    tar -xzf dsh-purge-opencode-1.1.71-opencode.4-models.tgz \
-     -C "$HOME/.local/share/dsh-purge-opencode" --strip-components=1
+     -C "$HOME/.local/share/opencode-purge" --strip-components=1
    ```
 
    系统解压工具也可以。最终目录应直接有 `package.json`、`index.js`、`adapter/` 和 `runtime/`；**不要只复制 index.js 或删除许可证**。
@@ -47,9 +47,9 @@ Model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge s
      "$schema": "https://opencode.ai/config.json",
      "plugins": [{
        // 换成你的绝对路径，不要照抄 <your-user>。
-       "package": "/home/<your-user>/.local/share/dsh-purge-opencode",
+       "package": "/home/<your-user>/.local/share/opencode-purge",
        "options": {
-         "home": "/home/<your-user>/.local/state/dsh-purge-opencode"
+         "home": "/home/<your-user>/.local/state/opencode-purge"
        }
      }]
    }
@@ -73,7 +73,7 @@ Model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge s
 ### Git 安装
 
 ```sh
-git clone https://github.com/tuoPzf/dsh-purge-opencode.git
+git clone https://github.com/tuoPzf/opencode-purge.git
 ```
 
 将克隆目录的绝对路径填入 `package`；仓库已包含构建后的运行 JS，正常使用无需 build。
@@ -81,7 +81,7 @@ git clone https://github.com/tuoPzf/dsh-purge-opencode.git
 也可按 [OpenCode V2 插件文档](https://opencode.ai/v2/docs/plugins) 使用：
 
 ```sh
-opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.4-models'
+opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.4-models'
 ```
 
 不指定 `home` 时，数据默认在各工作目录的 `.opencode/dsh-purge`。若要跨项目共享开关和名单，推荐前面的 object 配置，显式指定同一个绝对 `home`。仅需单个项目使用时，将条目放进该项目的 `opencode.json(c)`；全局加载仍尊重项目/系统的显式禁用策略。
@@ -154,7 +154,7 @@ opencode plugin add 'github:tuoPzf/dsh-purge-opencode#v1.1.71-opencode.4-models'
 | **原仓库** | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)，核查时返回 404，仍保留原链接 |
 | 镜像存档者 | [mmparko/dsh-purge](https://github.com/mmparko/dsh-purge)，依据原 `MIRROR-NOTICE.md` |
 | **实际 fork 来源** | [ZhekaiZheng/dsh-purge](https://github.com/ZhekaiZheng/dsh-purge) |
-| 移植维护 | [tuoPzf/dsh-purge-opencode](https://github.com/tuoPzf/dsh-purge-opencode)，不主张原代码/提示词原创 |
+| 移植维护 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge)，不主张原代码/提示词原创 |
 
 原版 **1.1.71**；原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`，使用镜像提交 [`033e6bd1e0f101352b39075ecd0d758ffef26b76`](https://github.com/ZhekaiZheng/dsh-purge/commit/033e6bd1e0f101352b39075ecd0d758ffef26b76)。镜像相对原快照只增加说明。原作者提交历史保留用于溯源；本仓库仅提供当前 OpenCode 发行版本，不再保留旧发行下载/标签入口。
 

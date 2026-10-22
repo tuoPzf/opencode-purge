@@ -1,4 +1,4 @@
-dsh-purge-opencode — unofficial source-derived OpenCode port
+OpenCode Purge (opencode-purge) — unofficial source-derived OpenCode port
 
 Original author/account: YuJunZhiXue (叫我小杨同学 / 小杨)
 Original repository: https://github.com/YuJunZhiXue/dsh-purge
@@ -11,7 +11,7 @@ Mirror archive: https://github.com/mmparko/dsh-purge
 Actual source/fork parent: https://github.com/ZhekaiZheng/dsh-purge
 Mirror baseline: 033e6bd1e0f101352b39075ecd0d758ffef26b76
 
-OpenCode adaptation/maintenance: https://github.com/tuoPzf/dsh-purge-opencode
+OpenCode adaptation/maintenance: https://github.com/tuoPzf/opencode-purge
 The original project, prompts and source implementation are not our original
 work. This repository is neither an official dsh-purge release nor endorsed by
 DeepSeek or OpenCode. Native host approvals remain in effect.
