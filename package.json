@@ -2,7 +2,7 @@
   "name": "dsh-purge-opencode",
   "version": "1.1.71-opencode.3-clean",
   "private": true,
-  "description": "Unofficial dsh-purge fork/port for OpenCode V2: free DeepSeek V4.1 Flash and DeepSeek V4.1 Flash 1017; native approvals preserved.",
+  "description": "Unofficial dsh-purge source port for OpenCode V2 with all-model scope and an exact provider/model whitelist; native approvals preserved.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "git+https://github.com/tuoPzf/dsh-purge-opencode.git" },
   "homepage": "https://github.com/tuoPzf/dsh-purge-opencode#readme",
@@ -17,5 +17,5 @@
     "test": "npm run build && node --test test/clean.test.mjs",
     "test:integration": "npm run build && node test/integration.mjs"
   },
-  "files": ["index.js", "adapter", "runtime", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "CHANGELOG.md", "NOTICE"]
+  "files": ["index.js", "adapter", "runtime", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/MODEL-POLICY.md", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "CHANGELOG.md", "NOTICE"]
 }

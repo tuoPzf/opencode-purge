@@ -1,6 +1,7 @@
 import { readFile, stat, mkdir, writeFile, rename, unlink } from "node:fs/promises"
 import path from "node:path"
 import { randomUUID } from "node:crypto"
+import { validatePolicy } from "./model.js"
 
 const limit = 512 * 1024
 const caches = new Map(), writes = new Map()
@@ -17,6 +18,7 @@ export function createState(home) {
       if (info.size > 64 * 1024) throw Error("Plugin configuration is too large")
       const value = JSON.parse(await readFile(configFile, "utf8"))
       if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.enabled !== "boolean") throw Error("Invalid plugin enabled state")
+      validatePolicy(value.modelPolicy)
       return value
     } catch (error) {
       if (error.code === "ENOENT") return { enabled: false }
@@ -51,14 +53,18 @@ export function createState(home) {
     caches.set(home, { key, sections: result })
     return result.map((item) => ({ ...item }))
   }
-  function setEnabled(enabled) {
+  function update(change) {
     const previous = writes.get(home) ?? Promise.resolve()
     const job = previous.catch(() => {}).then(async () => {
-      const config = { ...await read(), enabled }
+      const config = change(await read())
+      if (typeof config.enabled !== "boolean") throw Error("Invalid plugin enabled state")
+      validatePolicy(config.modelPolicy)
+      const content = JSON.stringify(config, null, 2) + "\n"
+      if (Buffer.byteLength(content) > 64 * 1024) throw Error("Plugin configuration is too large")
       await mkdir(path.dirname(configFile), { recursive: true })
       const temporary = `${configFile}.${randomUUID()}.tmp`
       try {
-        await writeFile(temporary, JSON.stringify(config, null, 2) + "\n", { mode: 0o600, flag: "wx" })
+        await writeFile(temporary, content, { mode: 0o600, flag: "wx" })
         await rename(temporary, configFile)
       } finally { await unlink(temporary).catch((error) => { if (error.code !== "ENOENT") throw error }) }
       clear()
@@ -68,5 +74,5 @@ export function createState(home) {
     void job.finally(() => { if (writes.get(home) === job) writes.delete(home) }).catch(() => {})
     return job
   }
-  return { read, sections, clear, setEnabled }
+  return { read, sections, clear, update, setEnabled: (enabled) => update((config) => ({ ...config, enabled })) }
 }

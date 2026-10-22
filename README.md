@@ -1,5 +1,7 @@
 # dsh-purge-opencode
 
+> **本地开发分支 `model-whitelist`（尚未发布/安装）**：已扩展为可选择任意会话模型，增加全部模型模式和精确白名单，使用方法见 **[全模型与白名单](docs/MODEL-POLICY.md)**。GitHub 已发布的 `.3-clean` 仍是 Flash 专用版，下面的 Release 安装说明对应已发布版，不要把两者混淆。本轮未更改现用插件、全局配置或开关。
+
 **从他人项目 fork 而来的非官方 OpenCode V2 精简移植。支持 OpenCode 提供的免费 DeepSeek V4.1 Flash，以及 DeepSeek 官方渠道的 V4.1 Flash 1017。**
 
 > 原项目、提示词和核心处理代码来自 **[YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)**，原作者 **YuJunZhiXue（叫我小杨同学 / 小杨）**。原仓库目前不可访问，本仓库 fork 自 **[ZhekaiZheng/dsh-purge 镜像](https://github.com/ZhekaiZheng/dsh-purge)**。**不是我们原创的 dsh-purge，也不是 DeepSeek 或 OpenCode 官方插件。**

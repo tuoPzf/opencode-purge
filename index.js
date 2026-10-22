@@ -1,6 +1,6 @@
 import path from "node:path"
 import { createState } from "./adapter/state.js"
-import { isTarget } from "./adapter/model.js"
+import { isTarget, modelKey, matchesPolicy, changePolicy, describePolicy } from "./adapter/model.js"
 
 // Only adapt request assembly. Original prompt processing is built from the
 // pinned upstream source; no host patch, session rewrite or model-facing tool.
@@ -15,12 +15,14 @@ export default {
       registrations.push(await ctx.session.hook("context", async (event) => {
         if (stopped) return
         try {
-          if (!await isTarget(event.model, ctx.model) || stopped) return
           const config = await state.read()
           if (!config.enabled) { state.clear(); return }
+          if (!await isTarget(event.model, ctx.model, config.modelPolicy) || stopped) return
           const sections = await state.sections(config)
           // Off/unload can win while the lazy import or disk read is pending.
-          if (stopped || !(await state.read()).enabled) { state.clear(); return }
+          if (stopped) return
+          const current = await state.read()
+          if (!current.enabled || !await isTarget(event.model, ctx.model, current.modelPolicy) || stopped) { state.clear(); return }
           event.system.unshift(...sections)
           warned = false
         } catch {
@@ -34,22 +36,43 @@ export default {
       if (commands.has(name)) throw Error("dsh-purge command name is already registered")
       registrations.push(await ctx.command.transform((editor) => editor.add({
         name,
-        description: "Flash 提示词：on / off / status（不调用模型）",
+        description: "原提示词：on / off / status；models 选择全模型或白名单（不调用模型）",
         execute: async ({ sessionID, prompt }) => {
           if (stopped) throw Error("dsh-purge unloaded")
-          const action = String(prompt.text ?? "status").trim().toLowerCase() || "status"
+          const words = String(prompt.text ?? "").trim().split(/\s+/).filter(Boolean)
+          const [rawAction = "status", rawOperation = "list", ...arguments_] = words
+          const action = rawAction.toLowerCase(), operation = rawOperation.toLowerCase()
           const enable = ["on", "apply"].includes(action), disable = ["off", "revert"].includes(action)
-          if (!enable && !disable && action !== "status") throw Error(`Use /${name} on | off | status`)
+          const selection = action === "models"
+          if (!enable && !disable && action !== "status" && !selection) throw Error(`Use /${name} on | off | status | models`)
+          if (selection && !["list", "all", "only", "add", "remove", "none", "default"].includes(operation)) throw Error("Use models list [filter] | all | only <IDs> | add <IDs> | remove <IDs> | none | default")
+          if (selection && ["all", "none", "default"].includes(operation) && arguments_.length) throw Error(`models ${operation} does not take model IDs`)
+          if (!selection && words.length > 1) throw Error(`Use /${name} ${action} without additional arguments`)
           const session = await ctx.session.get({ sessionID })
           if (path.resolve(session.location.directory) !== path.resolve(ctx.location.directory) || session.location.workspaceID !== ctx.location.workspaceID) {
             throw Error("Session belongs to another location")
           }
-          await ctx.permission.assert({ sessionID, action: enable || disable ? "edit" : "read", resources: [home],
-            metadata: { plugin: "dsh-purge", operation: action } })
+          const edit = enable || disable || selection && operation !== "list"
+          await ctx.permission.assert({ sessionID, action: edit ? "edit" : "read", resources: [home],
+            metadata: { plugin: "dsh-purge", operation: selection ? `models ${operation}` : action } })
           if (stopped) throw Error("dsh-purge unloaded")
-          const config = enable || disable ? await state.setEnabled(enable) : await state.read()
-          await ctx.session.synthetic({ sessionID, text: `dsh-purge Clean：${config.enabled ? "开启" : "关闭"}。仅 OpenCode V4.1 Flash / DeepSeek V4.1 Flash 1017；下次主模型请求生效。保留原生审批与历史。`,
-            description: `dsh-purge /${name} ${action}`, resume: false, delivery: "steer" })
+          const inventory = selection ? (await ctx.model.list()).data : []
+          if (stopped) throw Error("dsh-purge unloaded")
+          const config = selection && edit ? await state.update((current) => {
+            const modelPolicy = changePolicy(current.modelPolicy, operation, arguments_, inventory)
+            const next = { ...current }
+            if (modelPolicy === undefined) delete next.modelPolicy
+            else next.modelPolicy = modelPolicy
+            return next
+          }) : enable || disable ? await state.setEnabled(enable) : await state.read()
+          const filter = arguments_.join(" ").toLowerCase()
+          const listed = selection && !edit ? inventory
+            .filter((item) => `${modelKey(item)} ${item.name}`.toLowerCase().includes(filter))
+            .sort((a, b) => modelKey(a).localeCompare(modelKey(b)))
+            .map((item) => `${matchesPolicy(item, config.modelPolicy) ? "[x]" : "[ ]"} ${modelKey(item)} — ${item.name}`) : []
+          await ctx.session.synthetic({ sessionID, text: `dsh-purge Clean：${config.enabled ? "开启" : "关闭"}。${describePolicy(config.modelPolicy)}。下次主模型请求生效；保留原生审批与历史。`
+            + (selection && !edit ? `\n[x] 表示模型已选中；总开关关闭时仍不注入。\n${listed.join("\n") || "未找到匹配模型。"}` : ""),
+            description: `dsh-purge /${name} ${selection ? `models ${operation}` : action}`, resume: false, delivery: "steer" })
         },
       })))
     } catch (error) {

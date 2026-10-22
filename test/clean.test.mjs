@@ -5,7 +5,7 @@ import path from "node:path"
 import { createHash } from "node:crypto"
 import plugin from "../index.js"
 import { createState } from "../adapter/state.js"
-import { isTarget } from "../adapter/model.js"
+import { isTarget, validatePolicy, modelKey } from "../adapter/model.js"
 
 await mkdir("/tmp/opencode", { recursive: true })
 
@@ -19,7 +19,14 @@ async function fixture() {
   const registration = () => ({ dispose: async () => { disposed++ } })
   const ctx = {
     location: { directory: root }, options: { home },
-    model: { list: async () => ({ data: [{ providerID: "deepseek", id: "deepseek-flash", name: selectedName }] }) },
+    model: { list: async () => ({ data: [
+      { providerID: "deepseek", id: "deepseek-flash", name: selectedName },
+      { providerID: "opencode", id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+      { providerID: "opencode", id: "deepseek-v4.1-flash-free", name: "DeepSeek V4.1 Flash Free" },
+      { providerID: "fixture", id: "general", name: "Synthetic general model" },
+      { providerID: "other", id: "general", name: "Same ID, another provider" },
+      { providerID: "fixture", id: "org/model", name: "Namespaced synthetic model" },
+    ] }) },
     session: {
       hook: async (kind, hook) => { assert.equal(kind, "context"); hooks.push(hook); return registration() },
       get: async () => ({ location: { directory: root } }),
@@ -43,7 +50,7 @@ async function fixture() {
     deny: () => { denied = true }, renameAlias: (name) => { selectedName = name }, disposed: () => disposed }
 }
 
-test("only the owner's exact Flash routes match, including the checked 1017 alias", async () => {
+test("missing policy preserves the exact legacy Flash scope and 1017 alias checks", async () => {
   const registry = { list: async () => ({ data: [{ providerID: "deepseek", id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017" }] }) }
   for (const [providerID, id, expected] of [
     ["opencode", "deepseek-v4.1-flash", true], ["opencode", "deepseek-v4.1-flash-free", true],
@@ -53,6 +60,24 @@ test("only the owner's exact Flash routes match, including the checked 1017 alia
   ]) assert.equal(await isTarget({ providerID, id }, registry), expected, `${providerID}/${id}`)
   for (const name of ["DeepSeek V4.2 Flash", "DeepSeek V4.1 Flash Preview", "NOT DeepSeek V4.1 Flash 1017"]) {
     assert.equal(await isTarget({ providerID: "deepseek", id: "deepseek-flash" }, { list: async () => ({ data: [{ providerID: "deepseek", id: "deepseek-flash", name }] }) }), false)
+  }
+})
+
+test("explicit all and whitelist support any model family without regex/provider collisions", async () => {
+  const registry = { list: async () => { throw Error("Explicit policy must not scan the model catalog") } }
+  for (const model of [{ providerID: "openai", id: "synthetic-general" }, { providerID: "anthropic", id: "synthetic-general" }, { providerID: "custom", id: "org/model" }]) {
+    assert.equal(await isTarget(model, registry, { mode: "all" }), true)
+    assert.equal(await isTarget(model, registry, { mode: "whitelist", models: [modelKey(model)] }), true)
+    assert.equal(await isTarget(model, registry, { mode: "whitelist", models: [`another/${model.id}`] }), false)
+    assert.equal(await isTarget(model, registry, { mode: "whitelist", models: [] }), false)
+  }
+  assert.equal(await isTarget({ providerID: "deepseek", id: "deepseek-flash" }, registry, { mode: "whitelist", models: ["deepseek/deepseek-flash"] }), true)
+})
+
+test("malformed selection fails closed rather than becoming all/default", () => {
+  for (const policy of [null, "all", {}, { mode: "unknown" }, { mode: "all", models: ["a/b"] }, { mode: "whitelist", models: ["*"] },
+    { mode: "whitelist", models: "a/b" }, { mode: "whitelist", models: ["a/"] }, { mode: "whitelist", models: ["a/b c"] }, { mode: "all", typo: true }]) {
+    assert.throws(() => validatePolicy(policy), JSON.stringify(policy))
   }
 })
 
@@ -103,6 +128,64 @@ test("permission denial cannot toggle the shared switch or send a receipt", asyn
   await assert.rejects(f.command("on"), /DENIED/)
   assert.equal((await f.state.read()).enabled, false)
   assert.deepEqual(await readdir(f.root), []); assert.equal(f.receipts.length, 0)
+  await assert.rejects(f.command("models all"), /DENIED/)
+  assert.deepEqual(await readdir(f.root), [])
+  await f.stop()
+})
+
+test("catalog commands select exact models without enabling, model calls or unwanted writes", async () => {
+  const f = await fixture()
+  await f.command("models list general")
+  assert.match(f.receipts.at(-1).text, /\[ \] fixture\/general/)
+  assert.doesNotMatch(f.receipts.at(-1).text, /opencode\/deepseek-v4/)
+  assert.deepEqual(await readdir(f.root), [])
+  await f.command("models only fixture/general fixture/org/model fixture/general")
+  assert.deepEqual((await f.state.read()).modelPolicy, { mode: "whitelist", models: ["fixture/general", "fixture/org/model"] })
+  assert.equal((await f.state.read()).enabled, false)
+  assert.equal((await f.run("fixture", "general")).system.length, 1)
+  await f.command("on")
+  assert.ok((await f.run("fixture", "general")).system.length > 1)
+  assert.ok((await f.run("fixture", "org/model")).system.length > 1)
+  assert.equal((await f.run("other", "general")).system.length, 1)
+  assert.equal((await f.run()).system.length, 1)
+  await f.command("models add other/general")
+  assert.ok((await f.run("other", "general")).system.length > 1)
+  await f.command("models remove fixture/general")
+  assert.equal((await f.run("fixture", "general")).system.length, 1)
+  await f.command("models all")
+  assert.ok((await f.run("new-provider", "future-model")).system.length > 1)
+  await assert.rejects(f.command("models remove fixture/general"), /all mode/)
+  await f.command("models none")
+  assert.equal((await f.run("new-provider", "future-model")).system.length, 1)
+  await f.command("models default")
+  assert.equal((await f.state.read()).modelPolicy, undefined)
+  assert.ok((await f.run()).system.length > 1)
+  assert.equal((await f.run("fixture", "general")).system.length, 1)
+  await f.stop()
+})
+
+test("selection commands reject unknown/wildcard IDs without changing the saved whitelist", async () => {
+  const f = await fixture()
+  await f.command("models only fixture/general")
+  const before = await readFile(path.join(f.home, "dsh-purge/opencode-config.json"), "utf8")
+  for (const command of ["models only unknown/model", "models add fixture/*", "models only", "models all extra", "on list"]) {
+    await assert.rejects(f.command(command), command)
+    assert.equal(await readFile(path.join(f.home, "dsh-purge/opencode-config.json"), "utf8"), before)
+  }
+  // Stale/offline entries can still be removed; removal never adds models.
+  await f.state.update((config) => ({ ...config, modelPolicy: { mode: "whitelist", models: ["offline/model", "fixture/general"] } }))
+  await f.command("models remove offline/model")
+  assert.deepEqual((await f.state.read()).modelPolicy.models, ["fixture/general"])
+  await f.stop()
+})
+
+test("concurrent whitelist and switch changes across locations preserve each other and owner fields", async () => {
+  const f = await fixture(), other = createState(f.home)
+  await f.state.update((config) => ({ ...config, ownerField: "KEEP", modelPolicy: { mode: "whitelist", models: [] } }))
+  await Promise.all([f.command("models add fixture/general"), other.setEnabled(true), f.command("models add fixture/org/model")])
+  const config = await other.read()
+  assert.equal(config.enabled, true); assert.equal(config.ownerField, "KEEP")
+  assert.deepEqual([...config.modelPolicy.models].sort(), ["fixture/general", "fixture/org/model"])
   await f.stop()
 })
 
@@ -123,9 +206,11 @@ test("prompt cache observes external edits and post-prompt order changes without
 
 test("unload wins over pending model resolution and disposes the native hook/command", async () => {
   const f = await fixture(); await f.state.setEnabled(true)
-  let resolve
-  f.ctx.model.list = () => new Promise((done) => { resolve = done })
+  let resolve, ready
+  const waiting = new Promise((done) => { ready = done })
+  f.ctx.model.list = () => new Promise((done) => { resolve = done; ready() })
   const pending = f.run("deepseek", "deepseek-flash")
+  await waiting
   await f.stop()
   resolve({ data: [{ providerID: "deepseek", id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017" }] })
   assert.equal((await pending).system.length, 1)
@@ -133,11 +218,26 @@ test("unload wins over pending model resolution and disposes the native hook/com
   await assert.rejects(f.command("on"), /unloaded/)
 })
 
+test("deselecting a model while alias resolution is pending wins before dispatch", async () => {
+  const f = await fixture(); await f.state.setEnabled(true)
+  let resolve, ready
+  const waiting = new Promise((done) => { ready = done })
+  f.ctx.model.list = () => new Promise((done) => { resolve = done; ready() })
+  const pending = f.run("deepseek", "deepseek-flash")
+  await waiting
+  await f.state.update((config) => ({ ...config, modelPolicy: { mode: "whitelist", models: [] } }))
+  resolve({ data: [{ providerID: "deepseek", id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017" }] })
+  assert.equal((await pending).system.length, 1)
+  await f.stop()
+})
+
 test("malformed config fails closed without changing native requests", async () => {
   const f = await fixture(); await f.state.setEnabled(true)
   await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), "{BROKEN")
   assert.equal((await f.run()).system.length, 1)
   await assert.rejects(f.command("on"))
+  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), JSON.stringify({ enabled: true, modelPolicy: { mode: "everything" } }))
+  assert.equal((await f.run()).system.length, 1)
   await f.stop()
 })
 

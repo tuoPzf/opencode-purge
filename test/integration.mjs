@@ -47,6 +47,9 @@ const config = {
     opencode: providerConfig("OpenCode local fixture", { "deepseek-v4.1-flash": "DeepSeek V4.1 Flash", "deepseek-v4.1-flash-free": "DeepSeek V4.1 Flash Free", "unrelated": "Unrelated" }),
     deepseek: providerConfig("DeepSeek local fixture", { "deepseek-flash": "DeepSeek V4.1 Flash 1017" }),
     lookalike: providerConfig("Unapproved provider fixture", { "deepseek-v4.1-flash": "DeepSeek V4.1 Flash" }),
+    openai: providerConfig("Synthetic OpenAI-ID fixture, not the real service", { "synthetic-model": "Synthetic general model" }),
+    anthropic: providerConfig("Synthetic Anthropic-ID fixture, not the real service", { "synthetic-model": "Same model ID, different provider" }),
+    google: providerConfig("Synthetic Google-ID fixture, not the real service", { "org/synthetic-model": "Synthetic namespaced model" }),
   }, agents: { build: { system: "HOST_BASELINE_MUST_REMAIN", steps: 2 } },
   permissions: [{ action: "*", resource: "*", effect: "allow" }],
 }
@@ -145,6 +148,9 @@ try {
   const existing = await create(), second = await create("deepseek", "deepseek-flash", projectB)
   const baseline = (await prompt(existing, "BASELINE")).body
   const baselineTools = JSON.stringify(baseline.tools)
+  await switchModel(existing, "openai", "synthetic-model")
+  const generalBaseline = (await prompt(existing, "BASELINE_GENERAL_MODEL")).body
+  await switchModel(existing, "opencode", "deepseek-v4.1-flash")
   await measure("no-plugin", existing)
   await check("global-only loading activates for two unrelated directories and pre-existing sessions", async () => {
     await writeFile(globalFile, JSON.stringify({ ...config, plugins: [...config.plugins, entry] }))
@@ -193,7 +199,66 @@ try {
     }
     await switchModel(existing, "opencode", "deepseek-v4.1-flash")
   })
+  await check("model catalog listing and all-mode selection send no model requests; every fixture family receives the original prompt", async () => {
+    await command(existing, "models list synthetic")
+    await command(existing, "models all")
+    assert.equal(JSON.parse(await readFile(configFile, "utf8")).modelPolicy.mode, "all")
+    for (const [providerID, id] of [["openai", "synthetic-model"], ["anthropic", "synthetic-model"], ["google", "org/synthetic-model"],
+      ["opencode", "unrelated"], ["lookalike", "deepseek-v4.1-flash"], ["deepseek", "deepseek-flash"]]) {
+      await switchModel(existing, providerID, id)
+      const sent = (await prompt(existing, "ALL_MODEL_FAMILIES")).body
+      assert.match(system(sent), /SOURCE_CLEAN_HTTP_MARKER/)
+      assert.match(system(sent), /HOST_BASELINE_MUST_REMAIN/); assert.match(system(sent), /OWNER_WORKSPACE_BASELINE/)
+      assert.equal(JSON.stringify(sent.tools), baselineTools)
+    }
+  })
+  await check("exact cross-provider whitelist and namespaced IDs affect only selected models, including existing sessions in other locations", async () => {
+    await command(second, "models only openai/synthetic-model google/org/synthetic-model")
+    for (const [providerID, id, selected] of [["openai", "synthetic-model", true], ["anthropic", "synthetic-model", false],
+      ["google", "org/synthetic-model", true], ["opencode", "deepseek-v4.1-flash-free", false], ["lookalike", "deepseek-v4.1-flash", false]]) {
+      await switchModel(existing, providerID, id)
+      const sent = (await prompt(existing, "EXACT_WHITELIST")).body
+      assert.equal(system(sent).includes("SOURCE_CLEAN_HTTP_MARKER"), selected)
+      assert.equal(JSON.stringify(sent.tools), baselineTools)
+    }
+    assert.doesNotMatch(system((await prompt(second, "OTHER_LOCATION_DESELECTED")).body), /SOURCE_CLEAN_HTTP_MARKER/)
+  })
+  await check("add/remove and empty whitelist apply on the next request without enabling a disabled plugin", async () => {
+    await command(second, "models add anthropic/synthetic-model")
+    await switchModel(existing, "anthropic", "synthetic-model")
+    assert.match(system((await prompt(existing, "ADDED")).body), /SOURCE_CLEAN_HTTP_MARKER/)
+    await command(existing, "models remove anthropic/synthetic-model")
+    assert.doesNotMatch(system((await prompt(existing, "REMOVED")).body), /SOURCE_CLEAN_HTTP_MARKER/)
+    await command(existing, "models none")
+    assert.equal(JSON.parse(await readFile(configFile, "utf8")).enabled, true)
+    await switchModel(existing, "opencode", "deepseek-v4.1-flash")
+    assert.equal(system((await prompt(existing, "EMPTY_WHITELIST")).body), system(baseline))
+    await command(existing, "off")
+    await command(existing, "models all")
+    assert.equal(JSON.parse(await readFile(configFile, "utf8")).enabled, false)
+    assert.equal(system((await prompt(existing, "ALL_BUT_SWITCH_OFF")).body), system(baseline))
+    await command(existing, "models default")
+    await command(existing, "on")
+  })
+  await check("invalid/unknown selection requests and malformed external policies cannot broaden scope or overwrite a valid config", async () => {
+    await command(existing, "models only openai/synthetic-model")
+    const before = await readFile(configFile, "utf8")
+    for (const text of ["models only missing/provider-model", "models add openai/*", "models all unexpected"]) {
+      await assert.rejects(command(existing, text))
+      assert.equal(await readFile(configFile, "utf8"), before)
+    }
+    try {
+      await writeFile(configFile, JSON.stringify({ ...JSON.parse(before), modelPolicy: { mode: "typo" } }))
+      await switchModel(existing, "openai", "synthetic-model")
+      const sent = (await prompt(existing, "INVALID_POLICY")).body
+      assert.equal(system(sent), system(generalBaseline)); assert.equal(JSON.stringify(sent.tools), baselineTools)
+    } finally { await writeFile(configFile, before) }
+    assert.match(system((await prompt(existing, "VALID_POLICY_RESTORED")).body), /SOURCE_CLEAN_HTTP_MARKER/)
+    await command(existing, "models default")
+    await switchModel(existing, "opencode", "deepseek-v4.1-flash")
+  })
   await check("auxiliary title/transient-generation requests do not acquire the plugin prompt", async () => {
+    await command(existing, "models all")
     // Transient generation exercises a separate hook kind on the same host.
     const before = requests.length
     await api("POST", `/api/session/${existing}/generate`, { prompt: "AUXILIARY_FIXTURE" })
@@ -201,11 +266,14 @@ try {
     assert.ok(auxiliary.length)
     for (const sent of auxiliary) assert.doesNotMatch(system(sent), /SOURCE_CLEAN_HTTP_MARKER/)
     for (const sent of requests.filter((item) => !item.tools?.length)) assert.doesNotMatch(system(sent), /SOURCE_CLEAN_HTTP_MARKER/)
+    await command(existing, "models default")
   })
   await check("native edit denial blocks a switch mutation; native approvals are not bypassed", async () => {
     const denied = await create("opencode", "deepseek-v4.1-flash", projectA, { permissions: [{ action: "edit", resource: "*", effect: "deny" }] })
     const before = await readFile(configFile, "utf8")
     await assert.rejects(command(denied, "off"))
+    await assert.rejects(command(denied, "models all"))
+    await assert.rejects(command(denied, "models only openai/synthetic-model"))
     assert.equal(await readFile(configFile, "utf8"), before)
   })
   await check("off in a different directory restores outgoing native system/tools in the existing session", async () => {

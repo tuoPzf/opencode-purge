@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — model-whitelist
+
+- 仅本地源码开发，未推送/发布，也未修改本机现用安装或用户状态。
+- 扩展为所有可用于 OpenCode 会话主请求的模型可选，支持 `modelPolicy` 的 all / whitelist 两种模式。
+- 新增 `/purge models list|all|only|add|remove|none|default`，精确按 providerID/modelID 选择、共享开关与白名单，不自动启用。
+- 缺少新配置时保持旧 Flash 范围，显式选择后才扩大；损坏配置不回退为全开。
+- 继续保留原生审批、工具与宿主上下文；原提示词处理核心不变，不恢复 DSH 二进制补丁。
+
 ## 1.1.71-opencode.3-clean
 
 - 开发依赖锁文件改用公开 `registry.npmjs.org` 地址，修复外部构建与 GitHub CI 无法解析原镜像的问题。
