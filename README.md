@@ -96,7 +96,7 @@ opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.5-diagnostics
 
 正常发送一次任务后，可用 `/purge status` 检查 `modelMatches`、`lastAttempt` 与 `lastInjection`。`injected` 表示 Hook 已完成组装，不代表模型一定遵从提示词。刚加载而没有请求时，`lastInjection:null` 是正常状态。
 
-**回执显示：**管理命令不调用模型。OpenCode 2.0.32 的 `resume:false` 回执先进入 pending inbox；客户端没有即时显示时，可用 `opencode api get /api/session/<sessionID>/inbox` 查看最新 `payload.text`。详见 [诊断文档](docs/DIAGNOSTICS.md)。
+**回执显示**：管理命令不调用模型。OpenCode 2.0.32 的 `resume:false` 回执先进入 pending inbox；客户端没有即时显示时，可用 `opencode api get /api/session/<sessionID>/inbox` 查看最新 `payload.text`。详见 [诊断文档](docs/DIAGNOSTICS.md)。
 
 ## 命令
 
@@ -171,10 +171,10 @@ ID 区分大小写，模型 ID 可含 `/`。`only/add` 校验当前目录，未�
 
 ## 升级与卸载
 
-- **升级：**解压到新程序目录，更新插件路径，继续使用原 `home`。
-- **关闭：**`/purge off`，停止后续注入，保留配置与提示词。
-- **卸载：**从 `plugins` 移除条目，注销 Hook 和命令，用户数据不自动删除。
-- **回退：**将插件路径指回此前版本的程序目录，继续使用同一个 `home`。
+- **升级**：解压到新程序目录，更新插件路径，继续使用原 `home`。
+- **关闭**：`/purge off`，停止后续注入，保留配置与提示词。
+- **卸载**：从 `plugins` 移除条目，注销 Hook 和命令，用户数据不自动删除。
+- **回退**：将插件路径指回此前版本的程序目录，继续使用同一个 `home`。
 
 关闭和卸载不撤回已发送的请求、费用、历史回答或已完成的工具操作。
 
