@@ -1,12 +1,12 @@
-# dsh-purge-opencode
+# ⚔️ OpenCode 模型破甲（dsh-purge-opencode）
 
-**基于原 dsh-purge 源码 fork 的非官方 OpenCode V2 精简移植：全模型可选、精确模型白名单，保留原生审批。**
+**OpenCode 破甲插件：将原 dsh-purge 的模型破甲提示词带到 OpenCode。**
 
-支持选择 **OpenCode 免费 DeepSeek V4.1 Flash、DeepSeek V4.1 Flash 1017、DeepSeek V4 Pro**，也可选择其他供应商/自建接口模型，或显式开启全部模型模式。**全模型指应用范围，不是保证所有模型都能突破服务端限制。**
+基于原版提示词与处理代码的独立插件，支持 **OpenCode 免费 DeepSeek V4.1 Flash、DeepSeek V4.1 Flash 1017、DeepSeek V4 Pro** 等模型。开启后，在选定模型的新旧会话中直接使用，不需要专用会话、侧栏或每次手动粘贴提示词。
 
 > **原作者：[YuJunZhiXue（叫我小杨同学 / 小杨）](https://github.com/YuJunZhiXue)**；原项目：[YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)。原仓库目前不可访问，本仓库实际 fork 自 [ZhekaiZheng/dsh-purge 镜像](https://github.com/ZhekaiZheng/dsh-purge)。**原提示词和核心代码不是我们原创；本项目也不是 DeepSeek 或 OpenCode 官方插件。** 完整来源链、原始声明和许可见下文。
 
-Unofficial source-derived OpenCode port of dsh-purge. Select any supported session model with an exact provider/model whitelist, or explicitly opt into all-model scope. Includes OpenCode's free DeepSeek Flash and DeepSeek Flash 1017 / Pro. Native approvals remain enforced.
+Model jailbreak prompt plugin for OpenCode, ported from the original dsh-purge source. Supports OpenCode's free DeepSeek Flash and DeepSeek Flash 1017 / Pro, without a separate chat or panel. Unofficial port; native approvals remain enforced.
 
 ## 功能与边界
 
