@@ -2,6 +2,8 @@
 
 审计对象：GitHub 改名后 `99c6df6` 基线及本轮 `1.1.71-opencode.5-diagnostics`。审计阶段与用户随后授权的安装/发布分开执行；旧标签不移动。本报告区分实际调用、保留源文件、Mock 覆盖和真实宿主验证，不以 README 的支持宣称代替证据。
 
+**发布补记**：审计完成后，用户授权安装和推送。实际安装目录再次通过 24 项隔离集成；GitHub [39721773459](https://github.com/tuoPzf/opencode-purge/actions/runs/39721773459) 的三平台 34 项单测及 Linux OpenCode 2.0.32 集成全部通过。首次 Windows 检出换行问题已用 `.gitattributes` 固定 LF 修复，未放宽上游哈希。下文“CI 未运行/未部署”等为先前审计阶段的历史状态，不代表发布后的状态；Windows/macOS 真实宿主集成和真实模型效果仍未验收。
+
 ## 证据与方法
 
 - 上游基线是 `upstream-manifest.json` 的镜像提交 `033e6bd1e0f101352b39075ecd0d758ffef26b76`；原作者快照为 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。原仓库此前核查为 404；本轮使用本仓库继承的上游 Git 对象和 8 个固定 SHA-256 源文件，不假装获取到了已不可访问的最新版。

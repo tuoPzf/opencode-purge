@@ -36,7 +36,7 @@ OpenCode Purge is a model jailbreak prompt plugin for OpenCode, ported from the 
 - **OpenCode V2**，已在未修改的 **2.0.32** 上验收；不是 V1 插件，未保证其他版本兼容。
 - OpenCode 已能正常调用你要选择的模型。本插件不会修复账号、供应商连接或协议问题。
 - 程序目录与可写的私有数据目录分开。普通运行无需 npm install；源码开发需要 **Node.js ≥22.13** 和 npm。
-- 本轮真实宿主验收为 **Linux / OpenCode 2.0.32 / Node 22.23.3**；Windows/macOS 和其他宿主版本尚未验收，不因 CI 已配置就宣称已兼容。
+- 本轮真实宿主验收为 **Linux / OpenCode 2.0.32 / Node 22.23.3**；Windows/macOS 已通过单测，但其真实宿主集成及其他宿主版本尚未验收。
 
 ## 安装
 
@@ -230,6 +230,6 @@ npm run test:integration
 
 **34 项单测、24 项真实 OpenCode 2.0.32 隔离集成**。保留原 15+16 项，新增状态/脱敏错误、重入与并发、工具续接、linked 子会话、压缩后、测试宿主重启恢复、按需检测误判与人工说明次数限制。原版黄金哈希基准未改。
 
-GitHub Actions 已配置 Linux/Windows/macOS 的 Node 22 单测及 Linux 固定 `@opencode/cli@2.0.32` 集成；运行结果以仓库 Actions 为准，配置了矩阵不等于所有平台已验收。没有自动发布/部署工作流。
+GitHub Actions 的 Linux/Windows/macOS Node 22 单测及 Linux 固定 `@opencode/cli@2.0.32` 集成已通过：[发布代码验收](https://github.com/tuoPzf/opencode-purge/actions/runs/39721773459)。三平台单测不等于三平台真实宿主验收。没有自动发布/部署工作流。
 
 集成需要 PATH 中的 OpenCode，使用 Linux 独立 HOME/数据库和 loopback 模拟供应商，并拒绝非 fixture 的模型 HTTP 目标；不操作现用共享服务，不用真实模型账号。测试验证选择与隔离逻辑，**不是所有真实模型效果或长期内存的保证**。验收摘要随 Release 提供，不上传本机配置、凭据、聊天或数据库。
