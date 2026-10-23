@@ -140,6 +140,10 @@ async function report(sessionID, action = "status") {
   const receipt = inbox.filter((item) => item.type === "synthetic").map((item) => item.payload)
     .findLast((item) => item.text?.startsWith("OpenCode Purge"))
   assert.ok(receipt, "Command must return a native synthetic receipt")
+  // The TUI renders only `description` for a generic synthetic notice; the host
+  // contract asserted here is that it carries the complete body inline.
+  assert.ok(receipt.description?.startsWith("OpenCode Purge /") && receipt.description.includes(receipt.text),
+    "Receipt description must contain the full text for TUI display")
   return JSON.parse(receipt.text.split("：\n")[1] ?? receipt.text.split("。\n")[1])
 }
 async function measure(label, sessionID) {

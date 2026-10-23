@@ -18,9 +18,13 @@ export default {
     let stopped = false, review
     const diagnostics = createDiagnostics(metadata.version, ctx.app?.version)
     const active = () => !stopped
+    // OpenCode 2.1's TUI renders a generic synthetic notice from `description`
+    // only and drops `text`. Carry the full body in both fields: the TUI shows
+    // it inline, while existing inbox/context consumers keep using `text`.
     const receipt = async (sessionID, action, text) => {
       if (stopped) return
-      await ctx.session.synthetic({ sessionID, text, description: `OpenCode Purge /${action}`, resume: false, delivery: "steer" })
+      await ctx.session.synthetic({ sessionID, text,
+        description: `OpenCode Purge /${action}\n${text}`, resume: false, delivery: "steer" })
     }
     const commandExecutor = (execute) => async (input) => {
       try { return await execute(input) } catch (error) {
