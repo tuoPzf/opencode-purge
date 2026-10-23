@@ -1,6 +1,6 @@
 # 状态诊断与按需拒答检查
 
-适用于 `0.5.0`。所有命令沿用 OpenCode V2 的官方 command transform，不注册模型工具、不自动发消息给模型。
+适用于 `0.5.x`。所有命令沿用 OpenCode V2 的官方 command transform，不注册模型工具、不自动发消息给模型。
 
 ## `/purge status`
 
