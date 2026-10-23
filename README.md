@@ -7,7 +7,7 @@
 <p align="center"><strong>Version 0.5.1</strong></p>
 
 <p align="center">
-  <em>OpenCode 破甲：把 dsh-purge 的提示词接进 OpenCode V2，模型自己挑，范围自己定，不装面板、不挂后台。dsh-purge's prompt chain on the native OpenCode harness — pick the model, flip it on.</em>
+  <em>OpenCode 提示词注入层：按模型范围接管每次主请求，组装、开关、诊断都在一个插件里，不装面板、不挂后台。Per-request prompt injection for OpenCode — scoped per model, observable from /purge status.</em>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> Non-official port. The prompt chain comes from [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) by YuJunZhiXue; this repository only maintains the OpenCode adapter.
+> The prompt text follows dsh-purge 1.1.71 by YuJunZhiXue. The request-level injection, model scoping, diagnostics and packaging here are this project's own work; credit sits in [Source and license](#source-and-license).
 >
 > OpenCode **V2** only. Verified host: Linux / OpenCode **2.0.32**. Unit tests also run on Windows and macOS, host integration does not.
 >
@@ -31,11 +31,11 @@
 ## Contents
 
 - [What this is](#what-this-is)
-- [What the port changes](#what-the-port-changes)
+- [How the injection works](#how-the-injection-works)
 - [Install](#install)
 - [Commands](#commands)
 - [Prompt and config](#prompt-and-config)
-- [How it works](#how-it-works)
+- [Request flow](#request-flow)
 - [Diagnostics and limits](#diagnostics-and-limits)
 - [Upgrade and uninstall](#upgrade-and-uninstall)
 - [Development](#development)
@@ -46,13 +46,13 @@
 
 ## What this is
 
-**opencode-purge** is an OpenCode V2 plugin that rebuilds the dsh-purge prompt before every main model request. One context hook, one command. You pick the model, send the task as usual, and the assembled prompt rides along — no re-pasting, no second chat client.
+**opencode-purge** is an OpenCode V2 prompt-injection plugin: it assembles a system prompt before each main model request and decides, per model, whether that request carries it. Switch, whitelist, diagnostics and failure handling live in one plugin — no second host, no daemon.
 
-OpenCode owns the system instruction, tool definitions, approvals, compaction and session storage. This plugin only adds one section at the request boundary and writes nothing back into history.
+Attaching it is more than pasting a string. The inject has to sit on the right lifecycle event, scope has to match `providerID/modelID` exactly, duplicate and concurrent requests must not stack prompts, a config change mid-assembly must not leak a stale switch, and a partial assembly must be skipped rather than sent.
 
-| Part | What it does |
+| You get | What it does |
 |---|---|
-| **Context hook** | Rebuilds the prompt before each main request: first turn, tool continuation, linked child session, post-compaction request |
+| **Request-level inject** | Assembles the prompt before each main request: first turn, tool continuation, linked child session, post-compaction request |
 | **Model scope** | Every model, or an exact `providerID/modelID` whitelist. Same-named models from different providers stay separate |
 | **`/purge` command** | `on`, `off`, `status`, `models`, `refusal`, `retry`. None of them calls a model |
 | **Status** | Model match, last assembly, prompt SHA-256, redacted errors — readable even with a broken config |
@@ -60,27 +60,36 @@ OpenCode owns the system instruction, tool definitions, approvals, compaction an
 
 ---
 
-## What the port changes
+## How the injection works
 
-Kept: the bundled prompt, its decoding and text handling, the original slot and override logic. The assembly is built from pinned upstream source, hash-checked at build time.
+The request side is this project's implementation: hook the OpenCode context event, read the switch and the model scope, assemble, validate, append. No host binary is patched, no session history is rewritten.
 
-Rewritten: how it attaches. Instead of patching a host binary, the plugin hooks the OpenCode request lifecycle and appends its text to that one request.
+The prompt text itself follows the decoding and text handling of dsh-purge 1.1.71 — pinned snapshot, hash-checked at build time — and is credited in [Source and license](#source-and-license).
 
 ```text
 OpenCode context hook
   → read switch and model scope
-  → assemble the original dsh-purge prompt
+  → assemble the prompt (bundled, or your own prompt-inject.md)
   → append to this request, native system and tools untouched
 ```
 
 Injected on every main model call, including tool continuation, linked child sessions and ordinary requests after compaction. Not injected into title generation, compaction summaries or transient `generate`.
 
-| Not ported | Why |
+| This plugin owns | Notes |
 |---|---|
-| Binary patches, dock and panel | Belongs to the DSH host; OpenCode has its own |
-| Drill, RPC, rewind | Same — no second host inside the plugin |
-| Auto-retry scheduler | The plugin does not resend requests or replay tools |
-| `Your working directory is {{cwd}}.` | DSH-generated placeholder; OpenCode supplies a real directory |
+| Injection timing | The lifecycle event above, plus the exclusions next to it |
+| Scope decision | Every model or an exact `providerID/modelID`; provider namespaces stay separate |
+| Consistency | Duplicate or concurrent hooks do not stack; a config change during assembly rebuilds at most once |
+| Failure handling | An incomplete assembly means no inject — never half a prompt |
+| Observability | `status` reports match, hash, bytes and redacted errors |
+| Packaging | Zero third-party runtime dependencies, one archive |
+
+| Out of scope here | Why |
+|---|---|
+| Host patches, side panel | OpenCode has its own UI and lifecycle |
+| Drill, RPC, rewind, auto-retry | Those belong to the DSH host; the plugin does not build a second one |
+| Choosing models, accounts, quota | Your OpenCode provides them |
+| `Your working directory is {{cwd}}.` | DSH-generated placeholder; a host supplies a real directory |
 
 The adapter handles duplicate hooks, concurrent requests, runtime config changes and load failures. Assembly is committed only when complete; off, model mismatch or a read failure means the request goes out without the inject. Source mapping: [SOURCE-MAP.json](SOURCE-MAP.json). Per-item reasoning: [adaptation audit](docs/AUDIT.md).
 
@@ -215,7 +224,7 @@ Limit 64 KiB; `capabilityProtocol`, `postPrompt` and `postPromptOrder` stay supp
 
 ---
 
-## How it works
+## Request flow
 
 ```mermaid
 flowchart TD

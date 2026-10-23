@@ -2,7 +2,7 @@
   "name": "opencode-purge",
   "version": "0.5.1",
   "private": true,
-  "description": "Unofficial dsh-purge source port for OpenCode V2 with all-model scope and an exact provider/model whitelist; native approvals preserved.",
+  "description": "OpenCode V2 prompt-injection plugin: per-request assembly, exact provider/model scope, status diagnostics, zero runtime dependencies.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "git+https://github.com/tuoPzf/opencode-purge.git" },
   "homepage": "https://github.com/tuoPzf/opencode-purge#readme",

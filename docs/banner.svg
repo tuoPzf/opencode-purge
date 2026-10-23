@@ -13,6 +13,6 @@
   <rect width="720" height="180" fill="url(#bg)"/>
   <rect x="0" y="176" width="720" height="4" fill="url(#accent)"/>
   <text x="360" y="92" font-family="'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="700" fill="#ffffff" text-anchor="middle">opencode-purge</text>
-  <text x="360" y="132" font-family="'Segoe UI', system-ui, sans-serif" font-size="19" fill="#9fb3d8" text-anchor="middle">OpenCode 模型破甲 · dsh-purge 移植</text>
-  <text x="360" y="160" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#64748b" text-anchor="middle">context hook · model scope · prompt-only runtime</text>
+  <text x="360" y="132" font-family="'Segoe UI', system-ui, sans-serif" font-size="19" fill="#9fb3d8" text-anchor="middle">OpenCode 提示词注入层 · 按模型范围接管每次请求</text>
+  <text x="360" y="160" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#64748b" text-anchor="middle">per-request inject · model scope · diagnostics</text>
 </svg>
