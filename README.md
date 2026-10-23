@@ -1,64 +1,110 @@
-# ⚔️ OpenCode Purge · 模型破甲
+<p align="center">
+  <img src="docs/banner.svg" alt="opencode-purge" width="720">
+</p>
 
-**把 dsh-purge 的提示词能力接入 OpenCode，继续使用原生 Agent 工作流。**
+<h1 align="center">⚔️ OpenCode model jailbreak plugin (opencode-purge)</h1>
 
-OpenCode Purge 是面向 OpenCode V2 的模型破甲提示词插件。选好模型、开启插件，提示词就会随每次 Agent 请求自动组装；不用换聊天入口，也不用每轮手动粘贴。
+<p align="center"><strong>Version 1.1.71-opencode.5</strong></p>
 
-[安装](#安装) · [命令](#命令) · [更新记录](CHANGELOG.md) · [诊断文档](docs/DIAGNOSTICS.md) · [下载](https://github.com/tuoPzf/opencode-purge/releases/latest)
+<p align="center">
+  <em>OpenCode 破甲：把 dsh-purge 的提示词接进 OpenCode V2，模型自己挑，范围自己定，不装面板、不挂后台。dsh-purge's prompt chain on the native OpenCode harness — pick the model, flip it on.</em>
+</p>
 
-基于原作者 **[YuJunZhiXue（叫我小杨同学 / 小杨）](https://github.com/YuJunZhiXue)** 的 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)。本项目维护 OpenCode 适配，不主张原提示词与核心代码原创；与 DeepSeek、OpenCode 官方无隶属关系。
+<p align="center">
+  <a href="https://github.com/tuoPzf/opencode-purge/stargazers"><img src="https://img.shields.io/github/stars/tuoPzf/opencode-purge?logo=github&label=Stars" alt="GitHub stars"></a>
+  <a href="https://github.com/tuoPzf/opencode-purge/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/OpenCode-2.0.32-1a73e8" alt="OpenCode">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?logo=node.js&logoColor=fff" alt="Node.js">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
+</p>
 
-## 在 OpenCode 中使用
+<p align="center">
+  <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
+</p>
+
+> Non-official port. The prompt chain comes from [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) by YuJunZhiXue; this repository only maintains the OpenCode adapter.
+>
+> OpenCode **V2** only. Verified host: Linux / OpenCode **2.0.32**. Unit tests also run on Windows and macOS, host integration does not.
+>
+> Local and dependency-free. No account, no quota, no outbound request, no daemon.
+
+## Contents
+
+- [What this is](#what-this-is)
+- [What the port changes](#what-the-port-changes)
+- [Install](#install)
+- [Commands](#commands)
+- [Prompt and config](#prompt-and-config)
+- [How it works](#how-it-works)
+- [Diagnostics and limits](#diagnostics-and-limits)
+- [Upgrade and uninstall](#upgrade-and-uninstall)
+- [Development](#development)
+- [Releases](#releases)
+- [Source and license](#source-and-license)
+
+---
+
+## What this is
+
+**opencode-purge** is an OpenCode V2 plugin that rebuilds the dsh-purge prompt before every main model request. One context hook, one command. You pick the model, send the task as usual, and the assembled prompt rides along — no re-pasting, no second chat client.
+
+OpenCode owns the system instruction, tool definitions, approvals, compaction and session storage. This plugin only adds one section at the request boundary and writes nothing back into history.
+
+| Part | What it does |
+|---|---|
+| **Context hook** | Rebuilds the prompt before each main request: first turn, tool continuation, linked child session, post-compaction request |
+| **Model scope** | Every model, or an exact `providerID/modelID` whitelist. Same-named models from different providers stay separate |
+| **`/purge` command** | `on`, `off`, `status`, `models`, `refusal`, `retry`. None of them calls a model |
+| **Status** | Model match, last assembly, prompt SHA-256, redacted errors — readable even with a broken config |
+| **Runtime** | One hook plus one command. No daemon, port, panel, worker, RPC or polling, no third-party dependency |
+
+---
+
+## What the port changes
+
+Kept: the bundled prompt, its decoding and text handling, the original slot and override logic. The assembly is built from pinned upstream source, hash-checked at build time.
+
+Rewritten: how it attaches. Instead of patching a host binary, the plugin hooks the OpenCode request lifecycle and appends its text to that one request.
 
 ```text
-/purge models list
-/purge models only opencode/deepseek-v4.1-flash-free
-/purge on
+OpenCode context hook
+  → read switch and model scope
+  → assemble the original dsh-purge prompt
+  → append to this request, native system and tools untouched
 ```
 
-之后照常选择模型、发送任务。新会话、已有会话、工具调用后的续接请求都走同一条注入链路。需要暂停时用 `/purge off`，不必卸载插件。
+Injected on every main model call, including tool continuation, linked child sessions and ordinary requests after compaction. Not injected into title generation, compaction summaries or transient `generate`.
 
-- **模型由你选择。** 精确白名单或全模型模式；支持命名空间模型 ID，不混淆不同供应商的同名模型。免费 Flash、DeepSeek 1017、Pro 等使用宿主目录中的实际标识。
-- **状态可以检查。** `/purge status` 显示当前模型是否命中、最近一次组装结果、提示词哈希和错误原因。配置损坏也能查，不靠询问模型“是否生效”来判断。
-- **沿用原生能力。** AGENTS.md、工具定义、审批、Skills、MCP 和子代理仍由 OpenCode 管理。
-- **没有常驻附加服务。** 零第三方运行时依赖，一个 context Hook、一个管理命令；无面板、Worker、额外端口或后台轮询。
+| Not ported | Why |
+|---|---|
+| Binary patches, dock and panel | Belongs to the DSH host; OpenCode has its own |
+| Drill, RPC, rewind | Same — no second host inside the plugin |
+| Auto-retry scheduler | The plugin does not resend requests or replay tools |
+| `Your working directory is {{cwd}}.` | DSH-generated placeholder; OpenCode supplies a real directory |
 
-## 为 OpenCode 做了哪些适配
+The adapter handles duplicate hooks, concurrent requests, runtime config changes and load failures. Assembly is committed only when complete; off, model mismatch or a read failure means the request goes out without the inject. Source mapping: [SOURCE-MAP.json](SOURCE-MAP.json). Per-item reasoning: [adaptation audit](docs/AUDIT.md).
 
-保留的是 dsh-purge 的内置提示词、解码和文本处理链；接入方式围绕 OpenCode 的请求生命周期重新设计。
+---
 
-```text
-OpenCode context Hook
-  → 读取开关与模型范围
-  → 原 dsh-purge 提示词组装
-  → 加入本次请求，保留原生系统指令与工具
-```
+## Install
 
-注入发生在每次主模型调用前，包含工具续接、linked 子会话和压缩后的普通请求；标题生成、压缩摘要和 transient generate 不注入。内容不写回会话历史。
+Needs **OpenCode V2** and a host that can already call the target model.
 
-适配层处理重复 Hook、并发请求、运行时配置变化和加载失败。只有完整组装成功后才提交；关闭、模型不匹配或读取失败时不追加提示词。原版自动生成的 DSH 工作目录占位段被移除，OpenCode 自己提供真实工作目录。
+### 1. Download and unpack
 
-DSH 的二进制补丁、面板、Drill、RPC、历史回退和自动续跑调度器不在移植范围内。这里使用 OpenCode 原生 Harness，而不是在插件里再装一套宿主。源码对应关系见 [SOURCE-MAP.json](SOURCE-MAP.json)，逐项分析见 [适配审计](docs/AUDIT.md)。
-
-## 安装
-
-需要 **OpenCode V2**，且宿主已经能正常调用目标模型。已验证的真实宿主环境为 **Linux / OpenCode 2.0.32**；Windows、macOS 通过单元测试，其宿主集成及其他 OpenCode 版本尚未验证。
-
-### 1. 下载并解压
-
-从 [Release](https://github.com/tuoPzf/opencode-purge/releases/latest) 下载 `.tgz`，使用同页 `SHA256SUMS.txt` 校验。Linux/macOS 示例：
+Take `opencode-purge-1.1.71-opencode.5-diagnostics.zip` from [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest), then check it against `SHA256SUMS.txt` on the same page.
 
 ```sh
 mkdir -p "$HOME/.local/share/opencode-purge"
-tar -xzf dsh-purge-opencode-1.1.71-opencode.5-diagnostics.tgz \
-  -C "$HOME/.local/share/opencode-purge" --strip-components=1
+unzip opencode-purge-1.1.71-opencode.5-diagnostics.zip -d "$HOME/.local/share/opencode-purge"
+sha256sum -c SHA256SUMS.txt
 ```
 
-发行包沿用 `dsh-purge-opencode` 包名。解压目录应直接包含 `package.json`、`index.js`、`adapter/` 和 `runtime/`，无需 `npm install`。
+The folder must contain `package.json`, `index.js`, `adapter/` and `runtime/` directly. No `npm install` step — the runtime has no third-party dependencies. Windows uses the same layout, e.g. `C:/Users/<your-user>/AppData/Local/opencode-purge`.
 
-### 2. 加入 OpenCode 配置
+### 2. Add it to OpenCode
 
-在 `~/.config/opencode/opencode.jsonc` 的现有 `plugins` 数组中添加：
+Add one entry to the existing `plugins` array in `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
 {
@@ -72,19 +118,19 @@ tar -xzf dsh-purge-opencode-1.1.71-opencode.5-diagnostics.tgz \
 }
 ```
 
-替换为实际绝对路径，保留其他插件和配置。`package` 放程序，`home` 放提示词、开关与模型范围；升级时只换程序目录。
+Use real absolute paths and keep your other plugins. `package` is the program; `home` holds the prompt, the switch and the model range. Upgrading replaces `package` only.
 
-Windows 路径可写成 `C:/Users/<your-user>/...`。设置了 `XDG_CONFIG_HOME` 时，以宿主实际配置位置为准。项目内安装可使用项目的 `opencode.json(c)`；多个项目要共享开关与名单，指定同一个绝对 `home`。
+Per-project install: put the entry in the project's own `opencode.json(c)`. Several projects that should share one switch and one list need the same absolute `home`. With `XDG_CONFIG_HOME` set, the host's real config location wins.
 
-也可以使用 [OpenCode 插件命令](https://opencode.ai/v2/docs/plugins)：
+Git install:
 
 ```sh
 opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.5-diagnostics'
 ```
 
-不指定 `home` 时，数据位于各工作目录的 `.opencode/dsh-purge`。Git 安装可克隆本仓库并将目录填入 `package`；仓库包含构建后的运行文件。
+Without `home`, data lands in `.opencode/dsh-purge` under each working directory.
 
-### 3. 选择模型并开启
+### 3. Pick models and turn it on
 
 ```text
 /purge models list
@@ -92,44 +138,55 @@ opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.5-diagnostics
 /purge on
 ```
 
-模型标识以你的目录为准。首次安装默认关闭，修改名单不会自动开启；不配置显式范围时，保留原有的保守 Flash 匹配规则。
+IDs come from your own catalog. A fresh install is **off**; editing the range never flips the switch. With no explicit range the conservative Flash rule stays.
 
-正常发送一次任务后，可用 `/purge status` 检查 `modelMatches`、`lastAttempt` 与 `lastInjection`。`injected` 表示 Hook 已完成组装，不代表模型一定遵从提示词。刚加载而没有请求时，`lastInjection:null` 是正常状态。
+### How to tell it installed
 
-**回执显示**：管理命令不调用模型。OpenCode 2.0.32 的 `resume:false` 回执先进入 pending inbox；客户端没有即时显示时，可用 `opencode api get /api/session/<sessionID>/inbox` 查看最新 `payload.text`。详见 [诊断文档](docs/DIAGNOSTICS.md)。
+- `/purge status` answers. No such command means the plugin did not load — check the native plugin log.
+- `loaded`, `pluginVersion` and `hostVersion` match what you installed.
+- `configValid: true` and `currentModel` is the model you actually selected.
+- Send one normal task: `modelMatches` turns true and `lastInjection` fills in. `lastInjection: null` before the first request is normal.
 
-## 命令
+Native receipts on 2.0.32 use `resume:false` and land in the pending inbox first. If your client does not show them at once:
 
-```text
-/purge on                              开启；兼容 apply
-/purge off                             关闭；兼容 revert
-/purge status                          配置、模型匹配、最近组装和错误
-
-/purge models list [filter]            列出或搜索模型
-/purge models all                      选择全部模型，含未来新增模型
-/purge models only provider/model ...  替换白名单
-/purge models add provider/model ...   增加条目
-/purge models remove provider/model ... 移除条目，含离线模型
-/purge models none                     清空名单
-/purge models default                  恢复保守 Flash 范围
-
-/purge refusal                         按需检查最近回复的拒答线索
-/purge retry                           空响应的人工复核说明，不发送请求
+```sh
+opencode api get /api/session/<sessionID>/inbox
 ```
 
-ID 区分大小写，模型 ID 可含 `/`。`only/add` 校验当前目录，未知 ID 使整个操作失败；不支持通配符。全部模式下先用 `only` 或 `none` 转回白名单，再增删条目。
+---
 
-`[x]` 表示已选中，不表示开关已开启。管理操作受原生 read/edit 权限约束；`purge` 名称被占用时使用 `/dsh-purge`。
+## Commands
 
-例如，同时选择免费 Flash、DeepSeek 1017 和 Pro：
+```text
+/purge on                               enable; accepts apply
+/purge off                              disable; accepts revert
+/purge status                           config, model match, last assembly, errors
+
+/purge models list [filter]             list or search the catalog
+/purge models all                       every model, including future ones
+/purge models only provider/model ...    replace the whitelist
+/purge models add provider/model ...     add entries
+/purge models remove provider/model ...  remove entries, offline models included
+/purge models none                      empty the whitelist
+/purge models default                   restore the conservative Flash range
+
+/purge refusal                          inspect the last reply for refusal signals
+/purge retry                            manual review notes for an empty reply; sends nothing
+```
+
+IDs are case-sensitive and may contain `/`. `only` and `add` validate against the current directory; one unknown ID fails the whole operation. No wildcards. In all-model mode, switch to `only` or `none` before adding or removing entries.
+
+`[x]` means selected, not that the switch is on. Management commands obey native `read` / `edit` permissions. If `purge` is taken, the command registers as `/dsh-purge`.
+
+Free Flash, DeepSeek 1017 and Pro at once:
 
 ```text
 /purge models only opencode/deepseek-v4.1-flash-free deepseek/deepseek-flash deepseek/deepseek-v4-pro
 ```
 
-完整配置与别名规则见 [模型范围](docs/MODEL-POLICY.md)。
+---
 
-## 提示词与配置
+## Prompt and config
 
 ```text
 <home>/
@@ -138,9 +195,9 @@ ID 区分大小写，模型 ID 可含 `/`。`only/add` 校验当前目录，未�
     └── opencode-config.json
 ```
 
-`prompt-inject.md` 是可选自定义提示词，缺失或空白时使用原内置文本。文件上限 512 KiB，修改在下一次主请求读取，不自动覆盖用户内容。
+`prompt-inject.md` is an optional custom prompt. Missing or blank means the bundled original text is used. Limit 512 KiB. Edits are read on the next main request and never overwritten.
 
-最小配置示例，合并到 `opencode-config.json`：
+Minimal config, merged into `opencode-config.json`:
 
 ```json
 {
@@ -152,35 +209,64 @@ ID 区分大小写，模型 ID 可含 `/`。`only/add` 校验当前目录，未�
 }
 ```
 
-配置上限 64 KiB，兼容 `capabilityProtocol`、`postPrompt` 和 `postPromptOrder`。配置或提示词不可读时跳过注入，不自动修复或扩大模型范围。[默认关闭模板](examples/opencode-config.json) 可用于初始配置。
+Limit 64 KiB; `capabilityProtocol`, `postPrompt` and `postPromptOrder` stay supported. An unreadable config or prompt means the inject is skipped — never auto-repaired, never widened to all models. Starting point: [default-off template](examples/opencode-config.json).
 
-## 诊断与限制
+---
 
-| 情况 | 查看位置 |
-| --- | --- |
-| 找不到命令 | 检查原生插件加载日志，或尝试 `/dsh-purge` |
-| 已开启但没有注入 | `status` 中的 `modelMatches`、`lastAttempt` |
-| 配置或提示词加载失败 | `lastError` 的固定错误码与原因 |
-| 修改提示词后哈希不同 | `prompt` 是当前预览，`lastInjection` 是最近实际组装 |
+## How it works
 
-状态不输出完整提示词、会话正文或原始异常。观测记录在插件重载后清空；命令回执仍由原生 inbox/会话机制管理，可能进入后续上下文。
+```mermaid
+flowchart TD
+  A["Main model request"] --> B{"Switch on?"}
+  B -->|no| Z["No inject"]
+  B -->|yes| C{"Model matches the range?"}
+  C -->|no| Z
+  C -->|yes| D{"Config readable?"}
+  D -->|no| Z
+  D -->|yes| E["Assemble the original prompt<br/>custom prompt if present"]
+  E --> F{"Assembly complete?"}
+  F -->|no| Z
+  F -->|yes| G["Append as one text section<br/>native system, tools, approvals untouched"]
+  G --> H["Request goes out"]
+```
 
-`refusal` 只读取当前会话最近回复：原生 `content-filter` 会明确标记，文字线索只标为 `unknown`，不把疑似拒答当成定论。`retry` 仅对无工具调用、无错误且正常结束的空回复提供一次人工复核说明，不自动重试、改写任务或重放工具。规则、次数限制和错误码见 [诊断文档](docs/DIAGNOSTICS.md)。
+When the config changes mid-assembly, assembly is rebuilt at most once; if it keeps changing, that request is skipped rather than sent with a stale switch. Unload disposes the hook and the command and clears in-memory observation.
 
-插件不提供模型、账号或额度，也不解除供应商限制。提示词会增加输入 Token；不同模型的效果需要分别评估，不能用请求组装测试代替效果测试。
+---
 
-## 升级与卸载
+## Diagnostics and limits
 
-- **升级**：解压到新程序目录，更新插件路径，继续使用原 `home`。
-- **关闭**：`/purge off`，停止后续注入，保留配置与提示词。
-- **卸载**：从 `plugins` 移除条目，注销 Hook 和命令，用户数据不自动删除。
-- **回退**：将插件路径指回此前版本的程序目录，继续使用同一个 `home`。
+| Symptom | Where to look |
+|---|---|
+| Command missing | Native plugin load log; try `/dsh-purge` |
+| On, but nothing injected | `modelMatches`, `lastAttempt` in `status` |
+| Config or prompt load failure | `lastError`: fixed code, stage, reason |
+| Prompt hash changed after an edit | `prompt` is the preview; `lastInjection` is what was sent |
 
-关闭和卸载不撤回已发送的请求、费用、历史回答或已完成的工具操作。
+`status` never prints the prompt body, session text or a raw exception. Observation is in memory, per loaded instance, dropped on reload; old chats are not read to fake a recent success.
 
-## 开发
+`injected` means the hook assembled the section — not that the provider accepted it, the model obeyed, or any restriction was lifted. `refusal` reads only the latest reply: a native `content-filter` mark is reported as such, text-only signals stay `unknown`. `retry` gives one manual-review note for a reply that ended with no tools, no error and no text; it does not retry, rewrite or replay.
 
-需要 Node.js ≥22.13。
+- The prompt costs input tokens on every injected request.
+- Effect differs per model and provider. A successful assembly is not evidence of behaviour.
+- No models, accounts or quota are provided, and provider-side limits are untouched.
+
+---
+
+## Upgrade and uninstall
+
+- **Upgrade**: unpack into a new program directory, point `package` at it, keep the same `home`.
+- **Disable**: `/purge off`. Injection stops; config and prompt stay.
+- **Uninstall**: remove the entry from `plugins`. Hook and command unregister; user data is not deleted.
+- **Roll back**: point `package` back at the previous program directory, same `home`.
+
+Disabling and uninstalling do not withdraw requests already sent, their cost, past answers or completed tool calls.
+
+---
+
+## Development
+
+Node.js ≥22.13.
 
 ```sh
 npm ci --ignore-scripts
@@ -188,20 +274,36 @@ npm test
 npm run test:integration
 ```
 
-34 项单测覆盖范围控制、配置持久化、重入、并发、错误恢复和拒答误判。24 项 Linux / OpenCode 2.0.32 集成覆盖真实工具续接、linked 子会话、压缩、模型切换、会话恢复与卸载。集成使用独立 HOME/数据库和 loopback 模拟供应商，不需要真实模型账号。
+34 unit tests cover range control, config persistence, re-entrancy, concurrency, error recovery and refusal false positives. 24 integration tests run against a pinned OpenCode 2.0.32 on Linux with an isolated HOME and database: tool continuation, linked child sessions, compaction, model switching, session restore, unload. A loopback fake provider stands in for the real model.
 
-[CI](https://github.com/tuoPzf/opencode-purge/actions) 运行 Linux、Windows、macOS 单测及 Linux 固定版宿主集成。Windows/macOS 单测通过不代表其真实宿主集成已验证。
+`scripts/build.mjs` re-checks every pinned upstream hash and regenerates `runtime/original.js` and `SOURCE-MAP.json`; CI fails if either is dirty. A golden hash pins the original assembly output.
 
-`upstream-manifest.json` 固定上游文件 SHA-256；构建从原源码生成 `runtime/original.js` 和 `SOURCE-MAP.json`。原始组装结果另有黄金哈希基准。
+[CI](https://github.com/tuoPzf/opencode-purge/actions) runs unit tests on Linux, Windows and macOS plus the pinned-host integration on Linux. Green Windows/macOS units do not make those hosts verified.
 
-## 来源与许可
+---
 
-| 项目 | 来源 |
-| --- | --- |
-| 原作者 | [YuJunZhiXue](https://github.com/YuJunZhiXue)；提交署名“叫我小杨同学”，LICENSE 署名“小杨” |
-| 原项目 | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) |
-| OpenCode 适配 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
+## Releases
 
-源码基线为 dsh-purge **1.1.71**，原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。归档、固定提交与完整来源链见 [NOTICE](NOTICE)。
+Every asset follows `<repository>-<package version>.<ext>`:
 
-[LICENSE](LICENSE)、[镜像声明](MIRROR-NOTICE.md)、原始 [中文](docs/upstream/README.zh-CN.md) / [英文 README](docs/upstream/README.md) 保留原文。LICENSE 为 MIT，原 README 与镜像声明另有署名、非营利、商业售卖及用途限制；使用和再分发前请一并阅读。本项目不裁定这些表述间的法律差异，仅用于合法合规的个人使用与授权研究。
+| Asset | What it is |
+|---|---|
+| `opencode-purge-1.1.71-opencode.5-diagnostics.zip` | The plugin program, same content as the `files` list in `package.json` |
+| `SHA256SUMS.txt` | SHA-256 of that zip, checked before unpacking |
+| `verification.json` | Version, upstream commit, host, test counts, CI run, archive name and hash |
+
+To ship: bump `package.json`, write `releases/RELEASE-NOTES-<n>.md` (Chinese first, English second), build the zip from the `files` list, refresh the two checksum files, tag `v<version>`, upload all three. The version string is the contract — re-uploading the same one does not make a different package.
+
+Notes for this version: [RELEASE-NOTES-5.md](releases/RELEASE-NOTES-5.md). Full history: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Source and license
+
+| Item | Source |
+|---|---|
+| Original author | YuJunZhiXue — commits as “叫我小杨同学”, LICENSE as “小杨” |
+| Original project | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) |
+| OpenCode port | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
+
+Baseline is dsh-purge **1.1.71** (`6c1d638d...`). [LICENSE](LICENSE) is the original MIT text, unchanged; the original English and Chinese READMEs plus the mirror notice are kept verbatim under `docs/upstream/` and [MIRROR-NOTICE.md](MIRROR-NOTICE.md). The prompt chain and core logic are not this repository's original work. Provenance chain: [NOTICE](NOTICE).

@@ -17,5 +17,5 @@
     "test": "npm run build && node --test test/clean.test.mjs",
     "test:integration": "npm run build && node test/integration.mjs"
   },
-  "files": ["index.js", "adapter", "runtime", "examples", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/MODEL-POLICY.md", "docs/DIAGNOSTICS.md", "docs/AUDIT.md", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "CHANGELOG.md", "NOTICE"]
+  "files": ["index.js", "adapter", "runtime", "examples", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/MODEL-POLICY.md", "docs/DIAGNOSTICS.md", "docs/AUDIT.md", "docs/banner.svg", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "NOTICE"]
 }
