@@ -315,6 +315,6 @@ Releases 里的文件统一按 `<仓库名>-<package 版本号>.<扩展名>` 命
 |---|---|
 | 原作者 | YuJunZhiXue；提交署名“叫我小杨同学”，LICENSE 署名“小杨” |
 | 原项目 | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) |
-| OpenCode 移植 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
+| OpenCode 适配与实现 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
 
-基线是 dsh-purge **1.1.71**（`6c1d638d...`）。[LICENSE](LICENSE) 是原 MIT 正文，一字未改；原中英文 README 和镜像声明原样留在 `docs/upstream/` 与 [MIRROR-NOTICE.md](MIRROR-NOTICE.md)。提示词链与核心逻辑不是本仓库的原创。完整来源链见 [NOTICE](NOTICE)。
+基线是 dsh-purge **1.1.71**（`6c1d638d...`）。[LICENSE](LICENSE) 是原 MIT 正文，一字未改；原中英文 README 和镜像声明原样留在 `docs/upstream/` 与 [MIRROR-NOTICE.md](MIRROR-NOTICE.md)。提示词正文与组装逻辑沿用上游快照；请求侧适配、范围判定、诊断和打包是本项目的实现。完整来源链见 [NOTICE](NOTICE)。

@@ -315,6 +315,6 @@ Notes for this version: [RELEASE-NOTES-0.5.1.md](releases/RELEASE-NOTES-0.5.1.md
 |---|---|
 | Original author | YuJunZhiXue — commits as “叫我小杨同学”, LICENSE as “小杨” |
 | Original project | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) |
-| OpenCode port | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
+| OpenCode adapter | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
 
-Baseline is dsh-purge **1.1.71** (`6c1d638d...`). [LICENSE](LICENSE) is the original MIT text, unchanged; the original English and Chinese READMEs plus the mirror notice are kept verbatim under `docs/upstream/` and [MIRROR-NOTICE.md](MIRROR-NOTICE.md). The prompt chain and core logic are not this repository's original work. Provenance chain: [NOTICE](NOTICE).
+Baseline is dsh-purge **1.1.71** (`6c1d638d...`). [LICENSE](LICENSE) is the original MIT text, unchanged; the original English and Chinese READMEs plus the mirror notice are kept verbatim under `docs/upstream/` and [MIRROR-NOTICE.md](MIRROR-NOTICE.md). The prompt text and its assembly logic follow the upstream snapshot; the request-side adapter, scope control, diagnostics and packaging are this project's work. Provenance chain: [NOTICE](NOTICE).
