@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.1.71-opencode.5-diagnostics
+版本号从这一版起独立，不再跟着上游 dsh-purge 走：`1.1.71-opencode.5-diagnostics` 即 `0.5.0`，`1.1.71-opencode.4-models` 即 `0.4.0`。上游只作为提示词基线记在来源里。
+
+## 0.5.0
 
 ### Added
 
@@ -25,7 +27,7 @@
 - CI：Linux、Windows、macOS 单测；Linux 固定版 OpenCode 集成。
 - 命令回执使用原生 pending inbox；各客户端即时显示仍有差异。拒答检测不触发自动重试。
 
-## 1.1.71-opencode.4-models
+## 0.4.0
 
 - 支持全模型模式与精确 `providerID/modelID` 白名单。
 - 新增 `/purge models list|all|only|add|remove|none|default`；模型范围与总开关独立。

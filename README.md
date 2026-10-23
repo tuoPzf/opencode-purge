@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ OpenCode model jailbreak plugin (opencode-purge)</h1>
 
-<p align="center"><strong>Version 1.1.71-opencode.5</strong></p>
+<p align="center"><strong>Version 0.5.0</strong></p>
 
 <p align="center">
   <em>OpenCode 破甲：把 dsh-purge 的提示词接进 OpenCode V2，模型自己挑，范围自己定，不装面板、不挂后台。dsh-purge's prompt chain on the native OpenCode harness — pick the model, flip it on.</em>
@@ -92,11 +92,11 @@ Needs **OpenCode V2** and a host that can already call the target model.
 
 ### 1. Download and unpack
 
-Take `opencode-purge-1.1.71-opencode.5-diagnostics.zip` from [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest), then check it against `SHA256SUMS.txt` on the same page.
+Take `opencode-purge-0.5.0.zip` from [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest), then check it against `SHA256SUMS.txt` on the same page.
 
 ```sh
 mkdir -p "$HOME/.local/share/opencode-purge"
-unzip opencode-purge-1.1.71-opencode.5-diagnostics.zip -d "$HOME/.local/share/opencode-purge"
+unzip opencode-purge-0.5.0.zip -d "$HOME/.local/share/opencode-purge"
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -125,7 +125,7 @@ Per-project install: put the entry in the project's own `opencode.json(c)`. Seve
 Git install:
 
 ```sh
-opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.5-diagnostics'
+opencode plugin add 'github:tuoPzf/opencode-purge#v0.5.0'
 ```
 
 Without `home`, data lands in `.opencode/dsh-purge` under each working directory.
@@ -140,7 +140,7 @@ Without `home`, data lands in `.opencode/dsh-purge` under each working directory
 
 IDs come from your own catalog. A fresh install is **off**; editing the range never flips the switch. With no explicit range the conservative Flash rule stays.
 
-### How to tell it installed
+### Confirm it loaded
 
 - `/purge status` answers. No such command means the plugin did not load — check the native plugin log.
 - `loaded`, `pluginVersion` and `hostVersion` match what you installed.
@@ -288,13 +288,13 @@ Every asset follows `<repository>-<package version>.<ext>`:
 
 | Asset | What it is |
 |---|---|
-| `opencode-purge-1.1.71-opencode.5-diagnostics.zip` | The plugin program, same content as the `files` list in `package.json` |
+| `opencode-purge-0.5.0.zip` | The plugin program, same content as the `files` list in `package.json` |
 | `SHA256SUMS.txt` | SHA-256 of that zip, checked before unpacking |
 | `verification.json` | Version, upstream commit, host, test counts, CI run, archive name and hash |
 
 To ship: bump `package.json`, write `releases/RELEASE-NOTES-<n>.md` (Chinese first, English second), build the zip from the `files` list, refresh the two checksum files, tag `v<version>`, upload all three. The version string is the contract — re-uploading the same one does not make a different package.
 
-Notes for this version: [RELEASE-NOTES-5.md](releases/RELEASE-NOTES-5.md). Full history: [CHANGELOG.md](CHANGELOG.md).
+Notes for this version: [RELEASE-NOTES-0.5.0.md](releases/RELEASE-NOTES-0.5.0.md). Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
