@@ -6,7 +6,7 @@
 
 ## 证据与方法
 
-- 上游基线是 `upstream-manifest.json` 的镜像提交 `033e6bd1e0f101352b39075ecd0d758ffef26b76`；原作者快照为 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。原仓库此前核查为 404；本轮使用本仓库继承的上游 Git 对象和 8 个固定 SHA-256 源文件，不假装获取到了已不可访问的最新版。
+- 上游基线是 `upstream-manifest.json` 的镜像提交 `033e6bd1e0f101352b39075ecd0d758ffef26b76`；原作者快照为 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。原仓库在该次审计前核查曾返回 404；该次审计使用本仓库继承的上游 Git 对象和 8 个固定 SHA-256 源文件，未获取当时原仓库最新版。2026-10-23 补核：原仓库 API 与网页均已可访问，最新 Release 为 `v1.1.73`；本适配未升级源码基线，实际导入与 GitHub fork 关系见 [NOTICE](../NOTICE)。
 - 读取适配入口、state/model、构建脚本、锁文件、CI、SOURCE-MAP、原始中英文 README、原上游 index/continue-retry 调用链及 core/identity/capability/phase1/table 源码。大体量 core 的宿主补丁实现不在运行入口中；只提取两个原始声明。
 - 官方 [OpenCode V2 插件 API](https://opencode.ai/v2/docs/build/plugins) 和 [OpenAPI](https://opencode.ai/v2/openapi.json)：context、compaction、generate、title 是不同 Hook；context 包括工具续接，命令使用 transform；context 查询与插件 storage 是公开接口。文档是当前文档，不等于所有旧版二进制都实现；以下以未修改的 **2.0.32** 实测为准。
 - `scripts/build.mjs` 逐文件验哈希，从 core AST 精确抽取 `normalizeOverride` / `defaultOverrideText`，bundle 原 identity 调用链。SOURCE-MAP 的 `inputs` 只证明解析过模块，不证明功能执行；新增 `bytesInRuntime` 区分真正贡献的字节。

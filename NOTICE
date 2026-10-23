@@ -8,8 +8,18 @@ Original snapshot: 6c1d638d1bdcc45ede50fc30249c753d58122a51
 
 Mirror archivist named by MIRROR-NOTICE.md: mmparko
 Mirror archive: https://github.com/mmparko/dsh-purge
-Actual source/fork parent: https://github.com/ZhekaiZheng/dsh-purge
+Historical import repository: https://github.com/ZhekaiZheng/dsh-purge
 Mirror baseline: 033e6bd1e0f101352b39075ecd0d758ffef26b76
+
+Repository relationship verified on 2026-10-23:
+The original YuJunZhiXue/dsh-purge repository is accessible again. Its GitHub
+repository ID is 1339256252; it is not a fork and is its own network root.
+GitHub still records both the parent and source of tuoPzf/opencode-purge as
+ZhekaiZheng/dsh-purge (repository ID 1427821574), an independent mirror network.
+No fork-network migration has been performed. Original-author attribution does
+not change that GitHub relationship or the historical mirror import above.
+The retained source baseline remains 1.1.71, not the original project's newly
+available v1.1.73 release.
 
 OpenCode adaptation/maintenance: https://github.com/tuoPzf/opencode-purge
 The original project, prompts and source implementation are not our original

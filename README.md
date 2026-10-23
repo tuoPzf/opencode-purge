@@ -199,7 +199,7 @@ npm run test:integration
 | 项目 | 来源 |
 | --- | --- |
 | 原作者 | [YuJunZhiXue](https://github.com/YuJunZhiXue)；提交署名“叫我小杨同学”，LICENSE 署名“小杨” |
-| 原项目 | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)，核查时不可访问 |
+| 原项目 | [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) |
 | OpenCode 适配 | [tuoPzf/opencode-purge](https://github.com/tuoPzf/opencode-purge) |
 
 源码基线为 dsh-purge **1.1.71**，原上游快照 `6c1d638d1bdcc45ede50fc30249c753d58122a51`。归档、固定提交与完整来源链见 [NOTICE](NOTICE)。
