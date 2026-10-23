@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ OpenCode 模型破甲插件（opencode-purge）</h1>
 
-<p align="center"><strong>版本 0.5.0</strong></p>
+<p align="center"><strong>版本 0.5.1</strong></p>
 
 <p align="center">
   <em>OpenCode 破甲：把 dsh-purge 的提示词接进 OpenCode V2，模型自己挑，范围自己定，不装面板、不挂后台。Jailbreak prompts for OpenCode — pick the model, flip it on.</em>
@@ -92,11 +92,11 @@ OpenCode context Hook
 
 ### 1. 下载解压
 
-从 [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest) 下 `opencode-purge-0.5.0.zip`，用同页 `SHA256SUMS.txt` 校验。
+从 [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest) 下 `opencode-purge-0.5.1.zip`，用同页 `SHA256SUMS.txt` 校验。
 
 ```sh
 mkdir -p "$HOME/.local/share/opencode-purge"
-unzip opencode-purge-0.5.0.zip -d "$HOME/.local/share/opencode-purge"
+unzip opencode-purge-0.5.1.zip -d "$HOME/.local/share/opencode-purge"
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -125,10 +125,10 @@ sha256sum -c SHA256SUMS.txt
 也可以走插件命令：
 
 ```sh
-opencode plugin add 'github:tuoPzf/opencode-purge#v0.5.0'
+opencode plugin add 'github:tuoPzf/opencode-purge#v0.5.1'
 ```
 
-不指定 `home` 时，数据落在各工作目录的 `.opencode/dsh-purge`。
+不指定 `home` 时，数据落在各工作目录的 `.opencode/opencode-purge`。
 
 ### 3. 选模型并开启
 
@@ -176,7 +176,7 @@ opencode api get /api/session/<sessionID>/inbox
 
 ID 区分大小写，可以带 `/`。`only` 和 `add` 会对着当前目录校验，有一个未知 ID 整个操作就失败。不支持通配符。全部模式下先 `only` 或 `none` 转回白名单，再增删条目。
 
-`[x]` 表示已选中，不表示开关已开。管理操作受原生 `read` / `edit` 权限约束。`purge` 名字被占了，命令会注册成 `/dsh-purge`。
+`[x]` 表示已选中，不表示开关已开。管理操作受原生 `read` / `edit` 权限约束。`purge` 名字被占了，命令会注册成 `/opencode-purge`。
 
 一次选免费 Flash、DeepSeek 1017 和 Pro：
 
@@ -191,11 +191,13 @@ ID 区分大小写，可以带 `/`。`only` 和 `add` 会对着当前目录校�
 ```text
 <home>/
 ├── prompt-inject.md
-└── dsh-purge/
+└── opencode-purge/
     └── opencode-config.json
 ```
 
 `prompt-inject.md` 是可选的自己写的提示词。没有或全空就用内置原文，上限 512 KiB，改完在下一次主请求生效，插件不会覆盖你的内容。
+
+0.5.0 及更早写下的配置在 `<home>/dsh-purge/` 里，仍然会读；下一次写入落到 `<home>/opencode-purge/`。插件不替你复制、搬移或删除旧文件。
 
 最小配置，并进 `opencode-config.json`：
 
@@ -238,7 +240,7 @@ flowchart TD
 
 | 现象 | 去哪看 |
 |---|---|
-| 找不到命令 | 原生插件加载日志；试试 `/dsh-purge` |
+| 找不到命令 | 原生插件加载日志；试试 `/opencode-purge` |
 | 开着但没注入 | `status` 里的 `modelMatches`、`lastAttempt` |
 | 配置或提示词加载失败 | `lastError` 的固定错误码、阶段和原因 |
 | 改完提示词哈希不一样 | `prompt` 是当前预览，`lastInjection` 是当时真发出去的那份 |
@@ -288,13 +290,13 @@ Releases 里的文件统一按 `<仓库名>-<package 版本号>.<扩展名>` 命
 
 | 文件 | 是什么 |
 |---|---|
-| `opencode-purge-0.5.0.zip` | 插件程序，内容和 `package.json` 的 `files` 列表一致 |
+| `opencode-purge-0.5.1.zip` | 插件程序，内容和 `package.json` 的 `files` 列表一致 |
 | `SHA256SUMS.txt` | 那个 zip 的 SHA-256，解压前先验 |
 | `verification.json` | 版本、上游提交、宿主、测试数量、CI 记录、包名和哈希 |
 
 发版：改 `package.json` 版本号，中文在前、英文在后写进 `releases/RELEASE-NOTES-<n>.md`，按 `files` 列表打 zip，刷新两个校验文件，打 `v<版本号>` 标签，三个文件一起上传。版本号就是约定，同一个版本号再上传不算新包。
 
-本版说明：[RELEASE-NOTES-0.5.0.md](releases/RELEASE-NOTES-0.5.0.md)。完整变更：[CHANGELOG.md](CHANGELOG.md)。
+本版说明：[RELEASE-NOTES-0.5.1.md](releases/RELEASE-NOTES-0.5.1.md)。完整变更：[CHANGELOG.md](CHANGELOG.md)。
 
 ---
 

@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ OpenCode model jailbreak plugin (opencode-purge)</h1>
 
-<p align="center"><strong>Version 0.5.0</strong></p>
+<p align="center"><strong>Version 0.5.1</strong></p>
 
 <p align="center">
   <em>OpenCode 破甲：把 dsh-purge 的提示词接进 OpenCode V2，模型自己挑，范围自己定，不装面板、不挂后台。dsh-purge's prompt chain on the native OpenCode harness — pick the model, flip it on.</em>
@@ -92,11 +92,11 @@ Needs **OpenCode V2** and a host that can already call the target model.
 
 ### 1. Download and unpack
 
-Take `opencode-purge-0.5.0.zip` from [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest), then check it against `SHA256SUMS.txt` on the same page.
+Take `opencode-purge-0.5.1.zip` from [Releases](https://github.com/tuoPzf/opencode-purge/releases/latest), then check it against `SHA256SUMS.txt` on the same page.
 
 ```sh
 mkdir -p "$HOME/.local/share/opencode-purge"
-unzip opencode-purge-0.5.0.zip -d "$HOME/.local/share/opencode-purge"
+unzip opencode-purge-0.5.1.zip -d "$HOME/.local/share/opencode-purge"
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -125,10 +125,10 @@ Per-project install: put the entry in the project's own `opencode.json(c)`. Seve
 Git install:
 
 ```sh
-opencode plugin add 'github:tuoPzf/opencode-purge#v0.5.0'
+opencode plugin add 'github:tuoPzf/opencode-purge#v0.5.1'
 ```
 
-Without `home`, data lands in `.opencode/dsh-purge` under each working directory.
+Without `home`, data lands in `.opencode/opencode-purge` under each working directory.
 
 ### 3. Pick models and turn it on
 
@@ -176,7 +176,7 @@ opencode api get /api/session/<sessionID>/inbox
 
 IDs are case-sensitive and may contain `/`. `only` and `add` validate against the current directory; one unknown ID fails the whole operation. No wildcards. In all-model mode, switch to `only` or `none` before adding or removing entries.
 
-`[x]` means selected, not that the switch is on. Management commands obey native `read` / `edit` permissions. If `purge` is taken, the command registers as `/dsh-purge`.
+`[x]` means selected, not that the switch is on. Management commands obey native `read` / `edit` permissions. If `purge` is taken, the command registers as `/opencode-purge`.
 
 Free Flash, DeepSeek 1017 and Pro at once:
 
@@ -191,11 +191,13 @@ Free Flash, DeepSeek 1017 and Pro at once:
 ```text
 <home>/
 ├── prompt-inject.md
-└── dsh-purge/
+└── opencode-purge/
     └── opencode-config.json
 ```
 
 `prompt-inject.md` is an optional custom prompt. Missing or blank means the bundled original text is used. Limit 512 KiB. Edits are read on the next main request and never overwritten.
+
+A config written by 0.5.0 or earlier sits in `<home>/dsh-purge/`; it is still read, and the next write lands in `<home>/opencode-purge/`. Nothing is copied, moved or deleted for you.
 
 Minimal config, merged into `opencode-config.json`:
 
@@ -238,7 +240,7 @@ When the config changes mid-assembly, assembly is rebuilt at most once; if it ke
 
 | Symptom | Where to look |
 |---|---|
-| Command missing | Native plugin load log; try `/dsh-purge` |
+| Command missing | Native plugin load log; try `/opencode-purge` |
 | On, but nothing injected | `modelMatches`, `lastAttempt` in `status` |
 | Config or prompt load failure | `lastError`: fixed code, stage, reason |
 | Prompt hash changed after an edit | `prompt` is the preview; `lastInjection` is what was sent |
@@ -288,13 +290,13 @@ Every asset follows `<repository>-<package version>.<ext>`:
 
 | Asset | What it is |
 |---|---|
-| `opencode-purge-0.5.0.zip` | The plugin program, same content as the `files` list in `package.json` |
+| `opencode-purge-0.5.1.zip` | The plugin program, same content as the `files` list in `package.json` |
 | `SHA256SUMS.txt` | SHA-256 of that zip, checked before unpacking |
 | `verification.json` | Version, upstream commit, host, test counts, CI run, archive name and hash |
 
 To ship: bump `package.json`, write `releases/RELEASE-NOTES-<n>.md` (Chinese first, English second), build the zip from the `files` list, refresh the two checksum files, tag `v<version>`, upload all three. The version string is the contract — re-uploading the same one does not make a different package.
 
-Notes for this version: [RELEASE-NOTES-0.5.0.md](releases/RELEASE-NOTES-0.5.0.md). Full history: [CHANGELOG.md](CHANGELOG.md).
+Notes for this version: [RELEASE-NOTES-0.5.1.md](releases/RELEASE-NOTES-0.5.1.md). Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

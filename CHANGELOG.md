@@ -2,6 +2,12 @@
 
 版本号从这一版起独立，不再跟着上游 dsh-purge 走：`1.1.71-opencode.5-diagnostics` 即 `0.5.0`，`1.1.71-opencode.4-models` 即 `0.4.0`。上游只作为提示词基线记在来源里。
 
+## 0.5.1
+
+- 插件 `id` 改为 `opencode-purge`，默认数据目录改为 `.opencode/opencode-purge`，命令重名回退改为 `/opencode-purge`。
+- 旧 `<home>/dsh-purge/opencode-config.json` 只读回退保留；下一次写入落到新目录，不搬移、不删除。
+- 回执前缀与权限元数据同步改名；新增一项旧目录回退单测（35 项单测、24 项集成）。
+
 ## 0.5.0
 
 ### Added

@@ -19,18 +19,25 @@ function validate(value) {
 }
 
 export function createState(home) {
-  const configFile = path.join(home, "dsh-purge/opencode-config.json")
+  const configFile = path.join(home, "opencode-purge/opencode-config.json")
+  // Read-only fallback for a config written before the port stopped borrowing
+  // the upstream directory name. The next write lands at the new path.
+  const legacyFile = path.join(home, "dsh-purge/opencode-config.json")
   const promptFile = path.join(home, "prompt-inject.md")
   const clear = () => caches.delete(home)
+  async function parse(file) {
+    const info = await stat(file)
+    if (info.size > 64 * 1024) throw new PurgeError("CONFIG_TOO_LARGE")
+    const text = await readFile(file, "utf8")
+    if (Buffer.byteLength(text) > 64 * 1024) throw new PurgeError("CONFIG_TOO_LARGE")
+    let value
+    try { value = JSON.parse(text) } catch { throw new PurgeError("CONFIG_PARSE") }
+    return validate(value)
+  }
   async function read() {
     try {
-      const info = await stat(configFile)
-      if (info.size > 64 * 1024) throw new PurgeError("CONFIG_TOO_LARGE")
-      const text = await readFile(configFile, "utf8")
-      if (Buffer.byteLength(text) > 64 * 1024) throw new PurgeError("CONFIG_TOO_LARGE")
-      let value
-      try { value = JSON.parse(text) } catch { throw new PurgeError("CONFIG_PARSE") }
-      return validate(value)
+      try { return await parse(configFile) } catch (error) { if (error.code !== "ENOENT") throw error }
+      return await parse(legacyFile)
     } catch (error) {
       if (error.code === "ENOENT") return { enabled: false }
       throw error instanceof PurgeError ? error : new PurgeError("CONFIG_READ")

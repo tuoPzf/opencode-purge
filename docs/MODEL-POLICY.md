@@ -32,7 +32,7 @@
 /purge status                         查看总开关及模型范围；0.5.0 还含模型匹配、哈希和错误
 ```
 
-默认命令名被占用时仍改用 `/dsh-purge`。命令本身不发模型请求；查看受原生 read 权限约束，改动受 edit 权限约束。命令会留下不自动续跑的状态回执；2.0.32 中先进入 pending inbox，客户端显示限制见 [诊断说明](DIAGNOSTICS.md)。
+默认命令名被占用时仍改用 `/opencode-purge`。命令本身不发模型请求；查看受原生 read 权限约束，改动受 edit 权限约束。命令会留下不自动续跑的状态回执；2.0.32 中先进入 pending inbox，客户端显示限制见 [诊断说明](DIAGNOSTICS.md)。
 
 ### 例：免费 Flash、DeepSeek 1017 与 DeepSeek Pro
 
@@ -55,7 +55,7 @@
 
 ## 配置文件
 
-在 `<home>/dsh-purge/opencode-config.json` 里增加 `modelPolicy`，**保留原有其他字段**：
+在 `<home>/opencode-purge/opencode-config.json` 里增加 `modelPolicy`，**保留原有其他字段**：
 
 ```json
 {

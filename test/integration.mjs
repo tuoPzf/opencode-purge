@@ -17,7 +17,7 @@ const root = await mkdtemp("/tmp/opencode/dsh-clean-integration-")
 const projectA = path.join(root, "project-a"), projectB = path.join(root, "project-b")
 const configDirectory = path.join(root, "config"), home = path.join(root, "plugin-data")
 await Promise.all([projectA, projectB, configDirectory].map((dir) => mkdir(dir)))
-const configFile = path.join(home, "dsh-purge/opencode-config.json")
+const configFile = path.join(home, "opencode-purge/opencode-config.json")
 const globalFile = path.join(configDirectory, "opencode.json")
 const requests = [], results = [], measurements = []
 const provider = createServer(async (request, response) => {
@@ -198,7 +198,7 @@ try {
     await prompt(second, "RELOADED_B")
     for (const directory of [projectA, projectB]) {
       const inventory = await api("GET", `/api/plugin${location(directory)}`)
-      assert.equal(inventory.data.find((item) => item.id === "dsh-purge")?.state.status, "active", JSON.stringify(inventory))
+      assert.equal(inventory.data.find((item) => item.id === "opencode-purge")?.state.status, "active", JSON.stringify(inventory))
       const commands = await api("GET", `/api/command${location(directory)}`)
       assert.equal(commands.data.filter((item) => item.name === "purge").length, 1)
       assert.ok(!commands.data.some((item) => ["rewind", "dsh-rules", "dsh-skills"].includes(item.name)))

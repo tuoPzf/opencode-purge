@@ -1,6 +1,6 @@
 {
   "name": "opencode-purge",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Unofficial dsh-purge source port for OpenCode V2 with all-model scope and an exact provider/model whitelist; native approvals preserved.",
   "license": "SEE LICENSE IN LICENSE",

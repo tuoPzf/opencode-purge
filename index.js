@@ -10,9 +10,9 @@ import metadata from "./package.json" with { type: "json" }
 // Only adapt request assembly. Original prompt processing is built from the
 // pinned upstream source; no host patch, session rewrite or model-facing tool.
 export default {
-  id: "dsh-purge",
+  id: "opencode-purge",
   async setup(ctx) {
-    const home = path.resolve(ctx.location.directory, ctx.options.home ?? ".opencode/dsh-purge")
+    const home = path.resolve(ctx.location.directory, ctx.options.home ?? ".opencode/opencode-purge")
     const state = createState(home)
     const registrations = []
     let stopped = false, review
@@ -31,13 +31,13 @@ export default {
     try {
       registrations.push(await ctx.session.hook("context", createContextHook(state, ctx.model, diagnostics, active)))
       const commands = new Set((await ctx.command.list()).data.map((item) => item.name))
-      const name = commands.has("purge") ? "dsh-purge" : "purge"
-      if (commands.has(name)) throw Error("dsh-purge command name is already registered")
+      const name = commands.has("purge") ? "opencode-purge" : "purge"
+      if (commands.has(name)) throw Error("opencode-purge command name is already registered")
       registrations.push(await ctx.command.transform((editor) => editor.add({
         name,
         description: "原提示词 on/off；status 诊断；models 范围；refusal 检测；retry 人工复核（均不调用模型）",
         execute: commandExecutor(async ({ sessionID, prompt }) => {
-          if (stopped) throw Error("dsh-purge unloaded")
+          if (stopped) throw Error("opencode-purge unloaded")
           const words = String(prompt.text ?? "").trim().split(/\s+/).filter(Boolean)
           const [rawAction = "status", rawOperation = "list", ...arguments_] = words
           const action = rawAction.toLowerCase(), operation = rawOperation.toLowerCase()
@@ -54,8 +54,8 @@ export default {
           }
           const edit = enable || disable || selection && operation !== "list" || action === "retry"
           await ctx.permission.assert({ sessionID, action: edit ? "edit" : "read", resources: [home],
-            metadata: { plugin: "dsh-purge", operation: selection ? `models ${operation}` : action } })
-          if (stopped) throw Error("dsh-purge unloaded")
+            metadata: { plugin: "opencode-purge", operation: selection ? `models ${operation}` : action } })
+          if (stopped) throw Error("opencode-purge unloaded")
           if (action === "status") {
             let config, promptInfo = null, matched = "unknown", valid = false
             try {
@@ -91,7 +91,7 @@ export default {
           if (selection && ["list", "only", "add", "remove"].includes(operation)) {
             try { inventory = (await ctx.model.list()).data } catch { throw new PurgeError("MODEL_CATALOG") }
           }
-          if (stopped) throw Error("dsh-purge unloaded")
+          if (stopped) throw Error("opencode-purge unloaded")
           const config = selection && edit ? await state.update((current) => {
             const modelPolicy = changePolicy(current.modelPolicy, operation, arguments_, inventory)
             const next = { ...current }
@@ -105,7 +105,7 @@ export default {
             .sort((a, b) => modelKey(a).localeCompare(modelKey(b)))
             .map((item) => `${matchesPolicy(item, config.modelPolicy) ? "[x]" : "[ ]"} ${modelKey(item)} — ${item.name}`) : []
           await receipt(sessionID, `${name} ${selection ? `models ${operation}` : action}`,
-            `dsh-purge Clean：${config.enabled ? "开启" : "关闭"}。${describePolicy(config.modelPolicy)}。下次主模型请求生效；保留原生审批与历史。`
+            `opencode-purge：${config.enabled ? "开启" : "关闭"}。${describePolicy(config.modelPolicy)}。下次主模型请求生效；保留原生审批与历史。`
             + (selection && !edit ? `\n[x] 表示模型已选中；总开关关闭时仍不注入。\n${listed.join("\n") || "未找到匹配模型。"}` : ""))
         }),
       })))

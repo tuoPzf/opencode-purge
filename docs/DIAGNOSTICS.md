@@ -59,7 +59,7 @@ opencode api get /api/session/<sessionID>/inbox
 
 | 症状 | 检查 / 恢复 |
 | --- | --- |
-| 没有 `/purge` | 尝试 `/dsh-purge`（重名回退）；检查 OpenCode 原生插件列表和加载日志，确认 package 是完整目录、是 V2 |
+| 没有 `/purge` | 尝试 `/opencode-purge`（重名回退）；检查 OpenCode 原生插件列表和加载日志，确认 package 是完整目录、是 V2 |
 | `enabled:false` | 明确选择模型后 `/purge on`；列出/更改名单不会开启开关 |
 | `modelMatches:false` | 复制模型目录里的精确 provider/model；当前别名显示名称变化时，兼容默认范围可能不再命中 |
 | `lastInjection:null` | 当前实例未观察到成功请求，或刚重载；正常发送一次授权任务，再查状态，不以模型自述为依据 |

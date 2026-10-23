@@ -122,12 +122,27 @@ test("off from another location is immediate, non-destructive, and leaves unrela
   const f = await fixture(), other = createState(f.home)
   await f.state.setEnabled(true)
   assert.ok((await f.run()).system.length > 1)
-  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  const file = path.join(f.home, "opencode-purge/opencode-config.json")
   await writeFile(file, JSON.stringify({ enabled: true, ownerField: "KEEP" }))
   await other.setEnabled(false)
   assert.deepEqual((await f.run()).system, [{ type: "text", text: "HOST_BASELINE" }])
   assert.equal((await f.state.read()).ownerField, "KEEP")
   assert.equal(f.receipts.length, 0)
+  await f.stop()
+})
+
+test("a config from the previous directory name is still read, and the next write lands on the new path", async () => {
+  const f = await fixture()
+  await mkdir(path.join(f.home, "dsh-purge"), { recursive: true })
+  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"),
+    JSON.stringify({ enabled: true, modelPolicy: { mode: "all" }, ownerField: "LEGACY" }))
+  assert.equal((await f.state.read()).ownerField, "LEGACY")
+  assert.ok((await f.run()).system.length > 1)
+  await f.state.setEnabled(false)
+  const fresh = JSON.parse(await readFile(path.join(f.home, "opencode-purge/opencode-config.json"), "utf8"))
+  assert.equal(fresh.enabled, false)
+  const legacy = JSON.parse(await readFile(path.join(f.home, "dsh-purge/opencode-config.json"), "utf8"))
+  assert.equal(legacy.enabled, true)
   await f.stop()
 })
 
@@ -175,10 +190,10 @@ test("catalog commands select exact models without enabling, model calls or unwa
 test("selection commands reject unknown/wildcard IDs without changing the saved whitelist", async () => {
   const f = await fixture()
   await f.command("models only fixture/general")
-  const before = await readFile(path.join(f.home, "dsh-purge/opencode-config.json"), "utf8")
+  const before = await readFile(path.join(f.home, "opencode-purge/opencode-config.json"), "utf8")
   for (const command of ["models only unknown/model", "models add fixture/*", "models only", "models all extra", "on list"]) {
     await assert.rejects(f.command(command), command)
-    assert.equal(await readFile(path.join(f.home, "dsh-purge/opencode-config.json"), "utf8"), before)
+    assert.equal(await readFile(path.join(f.home, "opencode-purge/opencode-config.json"), "utf8"), before)
   }
   // Stale/offline entries can still be removed; removal never adds models.
   await f.state.update((config) => ({ ...config, modelPolicy: { mode: "whitelist", models: ["offline/model", "fixture/general"] } }))
@@ -204,7 +219,7 @@ test("prompt cache observes external edits and post-prompt order changes without
   assert.match(JSON.stringify((await f.run()).system), /CACHE_A/)
   await writeFile(prompt, "CACHE_B_CHANGED")
   assert.match(JSON.stringify((await f.run()).system), /CACHE_B_CHANGED/)
-  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  const file = path.join(f.home, "opencode-purge/opencode-config.json")
   await writeFile(file, JSON.stringify({ enabled: true, postPrompt: "POST_MARKER", postPromptOrder: 5100 }))
   assert.match(JSON.stringify((await f.run()).system), /POST_MARKER/)
   await writeFile(file, JSON.stringify({ enabled: true, postPrompt: "POST_MARKER", postPromptOrder: -100001 }))
@@ -241,10 +256,10 @@ test("deselecting a model while alias resolution is pending wins before dispatch
 
 test("malformed config fails closed without changing native requests", async () => {
   const f = await fixture(); await f.state.setEnabled(true)
-  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), "{BROKEN")
+  await writeFile(path.join(f.home, "opencode-purge/opencode-config.json"), "{BROKEN")
   assert.equal((await f.run()).system.length, 1)
   await assert.rejects(f.command("on"))
-  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), JSON.stringify({ enabled: true, modelPolicy: { mode: "everything" } }))
+  await writeFile(path.join(f.home, "opencode-purge/opencode-config.json"), JSON.stringify({ enabled: true, modelPolicy: { mode: "everything" } }))
   assert.equal((await f.run()).system.length, 1)
   await f.stop()
 })
@@ -288,7 +303,7 @@ test("status reports loaded/config/model/hash and per-session attempts without r
 
 test("corrupt config stays diagnosable, errors redact parser content, and recovery is observable", async () => {
   const f = await fixture(); await f.state.setEnabled(true)
-  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  const file = path.join(f.home, "opencode-purge/opencode-config.json")
   await writeFile(file, '{"enabled":true,"secret":"DO_NOT_DISCLOSE" BROKEN}')
   await f.run()
   const broken = await status(f)
@@ -327,9 +342,9 @@ test("a reused event loses only this instance's injection after model switch, in
   assert.deepEqual(event.system, [{ type: "text", text: "HOST_BASELINE" }])
   event.model = { providerID: "opencode", id: "deepseek-v4.1-flash" }
   await f.hooks[0](event); assert.ok(event.system.length > 1)
-  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), "INVALID")
+  await writeFile(path.join(f.home, "opencode-purge/opencode-config.json"), "INVALID")
   await f.hooks[0](event); assert.equal(event.system.length, 1)
-  await writeFile(path.join(f.home, "dsh-purge/opencode-config.json"), '{"enabled":true}')
+  await writeFile(path.join(f.home, "opencode-purge/opencode-config.json"), '{"enabled":true}')
   await f.hooks[0](event); await f.stop(); await f.hooks[0](event)
   assert.equal(event.system.length, 1)
 })
@@ -395,7 +410,7 @@ test("adapter drops only DSH's synthetic cwd suffix, not custom placeholders; ru
 
 test("invalid optional config field types fail closed without discarding owner fields", async () => {
   const f = await fixture(); await f.state.setEnabled(true)
-  const file = path.join(f.home, "dsh-purge/opencode-config.json")
+  const file = path.join(f.home, "opencode-purge/opencode-config.json")
   for (const extra of [{ capabilityProtocol: "false" }, { postPrompt: {} }, { postPromptOrder: "5100" }]) {
     await writeFile(file, JSON.stringify({ enabled: true, ...extra }))
     assert.equal((await f.run()).system.length, 1)
@@ -475,10 +490,10 @@ test("command collision falls back without overriding native commands and setup 
     let hookDisposed = false, registered
     const ctx = { location: { directory: "/fixture" }, options: {}, model: {},
       session: { hook: async () => ({ dispose: async () => { hookDisposed = true } }) },
-      command: { list: async () => ({ data: [{ name: "purge" }, ...allTaken ? [{ name: "dsh-purge" }] : []] }),
+      command: { list: async () => ({ data: [{ name: "purge" }, ...allTaken ? [{ name: "opencode-purge" }] : []] }),
         transform: async (fn) => { fn({ add: (value) => { registered = value.name } }); return { dispose: async () => {} } } } }
     if (allTaken) { await assert.rejects(plugin.setup(ctx), /already registered/); assert.equal(hookDisposed, true) }
-    else { const stop = await plugin.setup(ctx); assert.equal(registered, "dsh-purge"); await stop() }
+    else { const stop = await plugin.setup(ctx); assert.equal(registered, "opencode-purge"); await stop() }
   }
 })
 
