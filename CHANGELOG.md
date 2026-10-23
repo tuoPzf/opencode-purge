@@ -1,6 +1,6 @@
 # Changelog
 
-版本号从这一版起独立，不再跟着上游 dsh-purge 走：`1.1.71-opencode.5-diagnostics` 即 `0.5.0`，`1.1.71-opencode.4-models` 即 `0.4.0`。上游只作为提示词基线记在来源里。
+版本号与发布资产从这一版起统一为 `0.x`：`1.1.71-opencode.5-diagnostics` 对应 `0.5.0`，`1.1.71-opencode.4-models` 对应 `0.4.0`。提示词基线仍是 dsh-purge 1.1.71，出处记在来源里。
 
 ## 0.5.1
 

@@ -20,8 +20,8 @@ function validate(value) {
 
 export function createState(home) {
   const configFile = path.join(home, "opencode-purge/opencode-config.json")
-  // Read-only fallback for a config written before the port stopped borrowing
-  // the upstream directory name. The next write lands at the new path.
+  // Read-only fallback for a config written by an earlier version at the
+  // previous path. The next write lands at the new path.
   const legacyFile = path.join(home, "dsh-purge/opencode-config.json")
   const promptFile = path.join(home, "prompt-inject.md")
   const clear = () => caches.delete(home)
