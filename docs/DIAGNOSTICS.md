@@ -22,13 +22,23 @@
 
 ### 命令回执的官方 API 边界
 
-服务端命令 executor 返回 `Promise<void>`，没有通用的客户端即时结果/输入框替换接口。本项目沿用 `ctx.session.synthetic({ resume:false })` 返回诊断，**不为了展示而唤起模型**。在 2.0.32 中，这先进入原生 pending inbox，而不是立即写入活动 transcript；界面是否即时展示取决于客户端。若看不到回执，可使用同一宿主的官方 CLI：
+服务端命令 executor 返回 `Promise<void>`，没有通用的客户端即时结果/输入框替换接口。本项目沿用 `ctx.session.synthetic({ resume:false })` 返回诊断，**不为了展示而唤起模型**。在 2.0.32 中，这先进入原生 pending inbox，而不是立即写入活动 transcript。
+
+OpenCode 2.1.x 的 TUI 把普通 synthetic（没有 subagent/shell 元数据）当作 notice，**只渲染 `description`，不渲染 `text`**。因此只发送标题时，即使 transcript 与 inbox 中的正文完整，界面也只显示标题。插件不通过模型调用、改客户端或改数据库绕过这一行为，而是把标题与完整正文一起写入 `description`：
+
+```text
+OpenCode Purge /purge status
+OpenCode Purge 状态（仅本次加载内的观测；不含提示词正文）：
+{...}
+```
+
+`text` 保持原有正文，inbox、transcript 和后续上下文消费者不受影响；`/purge status` 与 `/purge models list` 的正文因此能在 2.1.3 TUI 内联显示。也可以使用同一宿主的官方 CLI 读取 inbox：
 
 ```sh
 opencode api get /api/session/<sessionID>/inbox
 ```
 
-找到最新 synthetic 的 `payload.text`；执行后续普通请求时，原生 Harness 会按自己的规则消化这些回执。命令回执可能进入后续上下文、消耗少量 Token；没有声称它们完全不进历史。不要为看报告而删除会话、改数据库或重启共享服务。状态功能已做真实宿主 API 验证，**各 Web/TUI/桌面端的即时显示尚未充分验证**。
+找到最新 synthetic 的 `payload.text`；执行后续普通请求时，原生 Harness 会按自己的规则消化这些回执。命令回执可能进入后续上下文、消耗少量 Token；没有声称它们完全不进历史。不要为看报告而删除会话、改数据库或重启共享服务。状态功能已做真实宿主 API 验证，`description` 内联正文在 OpenCode 2.1.3 TUI 抓屏与集成中断言；**其他 Web/桌面端的即时显示尚未充分验证**。
 
 ## `/purge refusal`
 

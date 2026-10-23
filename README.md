@@ -96,7 +96,7 @@ opencode plugin add 'github:tuoPzf/opencode-purge#v1.1.71-opencode.5-diagnostics
 
 正常发送一次任务后，可用 `/purge status` 检查 `modelMatches`、`lastAttempt` 与 `lastInjection`。`injected` 表示 Hook 已完成组装，不代表模型一定遵从提示词。刚加载而没有请求时，`lastInjection:null` 是正常状态。
 
-**回执显示**：管理命令不调用模型。OpenCode 2.0.32 的 `resume:false` 回执先进入 pending inbox；客户端没有即时显示时，可用 `opencode api get /api/session/<sessionID>/inbox` 查看最新 `payload.text`。详见 [诊断文档](docs/DIAGNOSTICS.md)。
+**回执显示**：管理命令不调用模型。`resume:false` 回执先进入原生 pending inbox；OpenCode 2.1.x 的 TUI 对普通 synthetic 只渲染 `description`。插件把标题和完整正文一起写入 `description`，因此 `/purge status`、`/purge models list` 的结果会在 TUI 会话流中内联显示；`text` 保持原样，inbox 与后续上下文行为不变。也可用 `opencode api get /api/session/<sessionID>/inbox` 查看最新 `payload.text`。详见 [诊断文档](docs/DIAGNOSTICS.md)。
 
 ## 命令
 

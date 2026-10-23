@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `/purge` 命令回执在 OpenCode 2.1.x TUI 中只显示标题：普通 synthetic 只渲染 `description`。回执现在把标题与完整正文写入 `description`，TUI 内联显示；`text`、inbox 与后续上下文行为不变。
+
 ## 1.1.71-opencode.5-diagnostics
 
 ### Added

@@ -172,6 +172,21 @@ test("catalog commands select exact models without enabling, model calls or unwa
   await f.stop()
 })
 
+test("command receipts carry the full body in description for the TUI while keeping text unchanged", async () => {
+  const f = await fixture()
+  await f.command("models list general")
+  const listed = f.receipts.at(-1)
+  assert.equal(listed.description, `OpenCode Purge /purge models list\n${listed.text}`)
+  assert.ok(listed.description.includes("[ ] fixture/general"))
+  await f.command("status")
+  const status = f.receipts.at(-1)
+  assert.equal(status.description, `OpenCode Purge /purge status\n${status.text}`)
+  assert.match(status.description, /"modelMatches": true/)
+  assert.match(status.text, /^OpenCode Purge 状态/)
+  assert.deepEqual(await readdir(f.root), [])
+  await f.stop()
+})
+
 test("selection commands reject unknown/wildcard IDs without changing the saved whitelist", async () => {
   const f = await fixture()
   await f.command("models only fixture/general")

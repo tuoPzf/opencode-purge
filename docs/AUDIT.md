@@ -49,7 +49,7 @@ capability 文本只是原版提示词中的能力选择说明；它不是本插
 | 状态、模型匹配、版本/哈希 | 单测+真实 host 命令与 inbox 回执断言；仅报告 Hook 组装，不假称模型执行效果 | A |
 | 按需拒答检查 | 真实 host content_filter/疑似文字/空答，Mock 引用/正常文字/工具/推理/截断/错误等反例 | A（有限规则）；B（真实供应商映射及语言覆盖） |
 | 手动重试入口 | 仅空 stop、无工具、无 error 提供一次人工复核说明，不发送；官方 storage 保持预算，重载复测 | A（说明）；D（安全自动重放） |
-| 命令即时可见性 | 2.0.32 的 resume:false 回执先在 pending inbox，不立即进入 context；各客户端显示未验收，文档提供公开 inbox 查看方法 | B |
+| 命令即时可见性 | 2.1.3 TUI 对普通 synthetic 仅渲染 description；回执把标题与完整正文写入 description，text 不变；2.1.3 TUI 抓屏及集成断言内联正文 | A（TUI 2.1.3）；B（其他客户端） |
 | Windows/macOS / 更多 OpenCode 版本 | 运行层使用 Node 标准跨平台 API；CI 增加 3 OS 单测、Linux 固定版集成，但本轮尚未执行远端 CI | B；其他版本未验证 |
 
 ## 没有做和不能保证的事
