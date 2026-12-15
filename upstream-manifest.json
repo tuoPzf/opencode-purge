@@ -11,7 +11,7 @@
     "lib/phase1-keep.js": "ed5beaf3339ec1e33765aa2b2bbd2d40c0b30c90476621e593b0e79e7d1b5104",
     "lib/table-read.js": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e",
     "lib/table-key.js": "cd7ab3512992f35f5bc08150da245f60bf4f11efbf83f3120583a8e7ef821cda",
-    "lib/asset-table.js": "ce1321ecb003a0d3595ff8140d6f5740829aba9f086e4d343171e6b91a91fb6b"
+    "lib/asset-table.js": "e4411acf8029c834c36735771ddfa0ff2050366e68a3d1904f719ccf698a5a0a"
   },
   "scope": "Clean prompt source subset. Complete original source remains in the inherited Git history at the pinned mirror commit; attribution and original README copies are retained."
 }

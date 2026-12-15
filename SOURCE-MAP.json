@@ -31,7 +31,7 @@
   },
   "bytesInRuntime": {
     "upstream/lib/table-read.js": 461,
-    "upstream/lib/asset-table.js": 16645,
+    "upstream/lib/asset-table.js": 111881,
     "upstream/lib/table-key.js": 370,
     "clean:no-server-cards": 42,
     "upstream/lib/capability-protocol.js": 2571,
