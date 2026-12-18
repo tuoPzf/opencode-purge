@@ -1,8 +1,8 @@
 {
   "name": "opencode-purge",
-  "version": "0.5.1",
+  "version": "0.7.0-dev.1",
   "private": true,
-  "description": "OpenCode V2 prompt-injection plugin: per-request assembly, exact provider/model scope, status diagnostics, zero runtime dependencies.",
+  "description": "OpenCode V2 prompt-injection plugin: dsh-purge 1.8.13-derived prompt, native system replacement, late request enforcement, per-model scope, diagnostics, zero runtime dependencies.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "git+https://github.com/tuoPzf/opencode-purge.git" },
   "homepage": "https://github.com/tuoPzf/opencode-purge#readme",
@@ -11,11 +11,10 @@
   "main": "./index.js",
   "exports": { ".": "./index.js" },
   "engines": { "node": ">=22.13" },
-  "devDependencies": { "typescript": "5.9.3", "esbuild": "0.25.12" },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "npm run build && node --test test/clean.test.mjs",
-    "test:integration": "npm run build && node test/integration.mjs"
+    "build:prompt": "node scripts/build-default-prompt.mjs",
+    "check:baseline": "node scripts/check-baseline.mjs",
+    "test": "node scripts/test-local.mjs"
   },
-  "files": ["index.js", "adapter", "runtime", "examples", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/MODEL-POLICY.md", "docs/DIAGNOSTICS.md", "docs/AUDIT.md", "docs/banner.svg", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "NOTICE"]
+  "files": ["index.js", "adapter", "runtime", "examples", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/INSTALL.md", "docs/CONFIGURATION.md", "docs/MODEL-POLICY.md", "docs/DIAGNOSTICS.md", "docs/TESTING.md", "docs/AUDIT.md", "docs/banner.svg", "scripts/build-default-prompt.mjs", "scripts/test-local.mjs", "scripts/check-baseline.mjs", "test/regression.test.mjs", "test/purge-v2.test.mjs", "test/no-network.mjs", "baseline/installed-0.5.1", "baseline/installed-manifest.json", "upstream/LICENSE", "upstream/prompts", "upstream-manifest.json", "prompt-manifest.json", "SOURCE-MAP.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "NOTICE"]
 }

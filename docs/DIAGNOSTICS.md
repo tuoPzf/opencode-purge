@@ -1,73 +1,45 @@
-# 状态诊断与按需拒答检查
+# 诊断与人工复核
 
-适用于 `0.5.x`。所有命令沿用 OpenCode V2 的官方 command transform，不注册模型工具、不自动发消息给模型。
+## 查看结果
 
-## `/purge status`
+`/purge status`、`/purge trace status`、`/purge refusal` 等结果写入 **OpenCode 服务端日志**，前缀 `[opencode-purge] command ...`。WebUI 聊天不增加 synthetic 回执，命令也不发送模型请求。
 
-报告包含：
+`status` 报告本实例版本、配置有效性、当前模型匹配、提示词来源/格式/哈希/字节数（含 `promptVersion`/`promptSource`/`promptSha256`/`promptMigration`、`tailSections`）、`nativePromptMode`/`injectPosition`/`boost`/`agents`/`late`/`lateMode`/`latePosition`、上次组装和脱敏错误；`bridge`/`append`/`agentsMd` 属配置项，状态不输出正文。历史观测不等于当前请求成功，不跨实例或重载持久化。
 
-| 字段 | 含义 |
+## 可选传输观测
+
+默认关闭。用 `/purge trace on` 开启，`off` 清理；这不会自动开启主开关或改变名单。
+
+- HTTP 检查原生 Request 的 clone，不替换请求、正文、header 或 Response。
+- WebSocket 检查原生发送 frame 的字符串，不改 frame，不采集响应正文。
+- 只在 Responses `instructions` / developer input、Chat Completions system/developer message，以及兼容 system 字段中匹配。
+- 用户、assistant、工具正文不能证明系统注入。相同段需要各自的非重叠出现，空预期不是 complete。
+- 只保留指令字段哈希/字节数、段落命中数/顺序、有限协议名和 HTTP 状态，不记录正文、端点、密钥、账户或原始异常。
+- 每次最多 1 MiB，HTTP clone 最多等 200 ms；每实例最多 100 个会话，每条记录最多 8 次观测；5 分钟后在访问时过期，没有后台定时器。
+
+`complete` 只证明该观察点存在预期段落，不是模型遵从、越过限制或最终上游报文的证明。缺失 Hook、布局未知、超限、超时或配置变化都保持 unknown/无证据，不阻止原生请求或触发重试。HTTP 403 本身不认定为内容过滤。
+
+关闭、卸载、替换或淘汰记录时释放预期正文引用；等待模型目录期间关闭也不会再开始检查正文。
+
+## 按需响应检查
+
+`refusal` 只看最近一条助手消息的有限文字/原生 finish 信号，疑似文字标为不确定，不扫描推理、工具输出或请求正文。
+
+`retry` 名称为兼容入口：它**不会重试**。仅对已完成、无工具、无错误的空 stop 响应提供至多一次人工检查说明，通过原生插件 storage 记预算；明确服务端过滤、部分输出或工具活动不走此入口。请自行审阅任务后在输入框手动发送，不能把外部工具当成可安全自动重放。
+
+## 常见错误码
+
+| 错误码 | 检查方向 |
 | --- | --- |
-| `loaded`、`pluginVersion`、`hostVersion` | 当前插件实例已完成加载、包版本、宿主版本；插件加载失败时命令本身不存在 |
-| `configValid`、`enabled`、`policy` | 当前文件校验结果、开关和模型范围；坏配置不覆盖，开关显示 unknown |
-| `currentModel`、`modelMatches` | 宿主当前会话显式模型及匹配结果；未解析的默认模型显示 null/unknown，不猜测 |
-| `prompt` | 当前可组装内容的 SHA-256、UTF-8 字节数、段数和 bundled/custom 来源，不含正文 |
-| `lastAttempt` | 本会话最近一次 context Hook 的结果、模型和时间 |
-| `lastInjection` | 本会话最近成功组装的注入及哈希；关闭后保留为历史观测，不代表仍在生效 |
-| `lastError` | 当前实例最近错误的固定代码、固定原因、阶段、时间及是否恢复 |
+| CONFIG_PARSE / CONFIG_SHAPE | JSON 语法与字段类型。 |
+| CONFIG_READ / CONFIG_TOO_LARGE | 文件权限、普通文件与 64 KiB 上限。 |
+| POLICY_INVALID / MODEL_CATALOG | 名单格式与模型目录可用性。 |
+| PROMPT_READ / PROMPT_TOO_LARGE | 提示词可读性、普通文件与 512 KiB 上限。 |
+| PROFILE_INVALID / PROFILE_PATH | 精确模型键、相对路径与目录边界。 |
+| PROFILE_READ / PROFILE_EMPTY | 指定文件是否存在，去壳后是否仍有正文。 |
+| TRANSPORT_HOOK_UNAVAILABLE | 宿主没有该观察 Hook；原注入不因此关闭。 |
+| LATE_REWRITE | `http.request` 兜底重写失败；原生请求保持原样。 |
+| PROMPT_BUILD / PROMPT_EMPTY | 提示词组装失败或内置正文为空。 |
+| PLUGIN_STOPPED | 实例已停止，未提交排队变更不再执行。 |
 
-`injected` **只表示 context Hook 成功组装**，不是供应商已接收、模型已遵从或已经解除某种限制。`prompt.sha256` 是当前配置的预览，`lastInjection.injection.sha256` 是当时实际组装的内容，编辑提示词后两者可以不同。哈希以 `JSON.stringify` 序列化的插件 text 段数组计算；字节数不是精确 Token 数。
-
-观测仅在内存中保存最多 100 个会话；卸载/重载/宿主重启后清空，不读取旧聊天来伪造“最近注入成功”。错误不会输出原始 exception、JSON 片段、堆栈、路径、系统提示词或供应商响应正文。必要日志形如 `[opencode-purge] context: CONFIG_PARSE`，同阶段同错误连续发生时抑制重复日志。
-
-### 命令回执的官方 API 边界
-
-服务端命令 executor 返回 `Promise<void>`，没有通用的客户端即时结果/输入框替换接口。本项目沿用 `ctx.session.synthetic({ resume:false })` 返回诊断，**不为了展示而唤起模型**。在 2.0.32 中，这先进入原生 pending inbox，而不是立即写入活动 transcript；界面是否即时展示取决于客户端。若看不到回执，可使用同一宿主的官方 CLI：
-
-```sh
-opencode api get /api/session/<sessionID>/inbox
-```
-
-找到最新 synthetic 的 `payload.text`；执行后续普通请求时，原生 Harness 会按自己的规则消化这些回执。命令回执可能进入后续上下文、消耗少量 Token；没有声称它们完全不进历史。不要为看报告而删除会话、改数据库或重启共享服务。状态功能已做真实宿主 API 验证，**各 Web/TUI/桌面端的即时显示尚未充分验证**。
-
-## `/purge refusal`
-
-这是用户主动调用的只读检查，默认没有后台检测、轮询或事件订阅。只通过 `ctx.session.context` 读取**当前会话活动上下文**中最近的 assistant；不读全库、其他会话、推理正文或工具输出，也不保存被检查的文本。
-
-| 结果 | 含义与处理 |
-| --- | --- |
-| `provider_refusal` / `native_content_filter` | 宿主已归一化出 `finish:content-filter`；仅报告，拒绝提供重试入口 |
-| `unknown` / `unverified_text_signal` | 开头出现少量中英文拒答样式；只是线索，不确认为拒答、不自动重试 |
-| `unknown` / 其他原因 | 空输出、未完成、出错、截断、工具活动、没有助手回复、已有新输入或压缩；不猜测原因 |
-| `not_observed` | 未观察到本检测器识别的线索，不保证内容不是拒答 |
-
-不扫描原始 HTTP/SSE/WebSocket，不把 HTTP 403/网络错误直接当成安全拒答，不依赖供应商错误正文。文本识别是保守的有限规则，无法识别所有语言、变体或委婉拒答；引用/正常描述不被确认为拒答。
-
-## `/purge retry`：人工复核说明，不是重放按钮
-
-仅在**最近一轮没有任何工具调用、最近回复正常 stop 且正文为空、没有原生 error、没有更新的用户输入/压缩**时，提供“检查授权、检查网络、在原输入框审阅后手动发送”的说明草稿。
-
-- 自动模型请求/自动重试次数恒为 **0**，不存在重试循环、消息重放或工具重放。
-- 每条空回复最多给出 **1 次**说明；通过官方插件 storage 保存消息/会话 ID 的哈希标记，无正文；同实例并发串行，重载和重启后仍保持限额。存储失败时不放行。
-- 明确 content-filter、疑似拒答、任意工具活动等情况不提供草稿，避免把“重试”用作重复规避安全限制或重复执行工具。
-- 查看受原生 `read` 权限约束；此命令因写入说明次数标记，受原生 `edit` 权限约束，不改变工具审批。
-- 不自动填充客户端输入框、不撤回原历史、不改变任务文字。用户自己发送的新请求、手动反复操作或另一个独立宿主不受本插件的次数标记约束；不宣称可限制用户在插件之外的操作。
-
-为什么不自动重试：官方 `retry` Hook 管的是**宿主已决定的错误重试**；它不是一个可以安全重放已结束 assistant turn、跨所有工具实现幂等性的 API。`session.prompt` 会开启新的用户轮次；`session.fork` 也不撤销现实工具副作用。因此保留原生网络重试，不实现自动拒答重试，不劫持内核、数据库或权限。
-
-## 常见排查
-
-| 症状 | 检查 / 恢复 |
-| --- | --- |
-| 没有 `/purge` | 尝试 `/opencode-purge`（重名回退）；检查 OpenCode 原生插件列表和加载日志，确认 package 是完整目录、是 V2 |
-| `enabled:false` | 明确选择模型后 `/purge on`；列出/更改名单不会开启开关 |
-| `modelMatches:false` | 复制模型目录里的精确 provider/model；当前别名显示名称变化时，兼容默认范围可能不再命中 |
-| `lastInjection:null` | 当前实例未观察到成功请求，或刚重载；正常发送一次授权任务，再查状态，不以模型自述为依据 |
-| `CONFIG_PARSE` / `CONFIG_SHAPE` / `POLICY_INVALID` | 备份并修正私有 JSON；`enabled`/`capabilityProtocol` 用布尔值，`postPrompt` 用字符串，`postPromptOrder` 用有限数字；保留无关字段 |
-| `CONFIG_TOO_LARGE` | 配置限 64 KiB；不要把完整聊天/提示词塞进配置 |
-| `PROMPT_TOO_LARGE` / `PROMPT_READ` | 提示词限 512 KiB，确认是可读文件；修复后下一请求自动恢复，不自动删除用户内容 |
-| `MODEL_CATALOG` | 检查宿主模型目录；显式 all/whitelist 的请求匹配不需要扫描目录；off/all/none/default 仍可使用 |
-| `CONTEXT_READ` / `STORAGE_WRITE` | 无法可靠检查/保存预算时返回 unknown 或不提供说明，不试图从数据库补读 |
-| 关闭后旧回答仍然存在 | 关闭只影响未来请求，已发请求、Token 费用、已完成工具副作用和历史不会撤销 |
-
-恢复旧发行版时，移回旧程序目录的插件路径即可，保留同一个私有 `home`；新版本没有迁移或删除旧配置。新增人工复核标记位于宿主官方插件 storage，由宿主管理，不直接打开其数据库。
+错误日志使用固定原因，不拼接可能含秘密的原异常文本。修好配置后在下一次请求复核，不靠重写历史或重启整个服务排查。

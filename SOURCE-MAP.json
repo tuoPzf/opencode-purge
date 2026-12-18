@@ -20,7 +20,13 @@
     "upstream/lib/identity.js",
     "original-entry.js"
   ],
-  "adaptation": "Original rewritePromptAssembly and default slot retained; native sections never rewritten; ownServerNote returns empty because server/Drill management was removed.",
+  "adaptation": "Original rewritePromptAssembly and legacy slot retained; native sections are handled by adapter/native-prompt.js instead of the DSH rewriter; ownServerNote returns empty because server/Drill management was removed.",
+  "defaultPrompt": {
+    "source": "upstream/prompts/dsh-purge-1.8.13-opencode.md",
+    "generated": "runtime/default-prompt.js",
+    "sha256": "af1f14fe0b00ec609b1cef8a90ca429d5cd475cf8d4fed9d3bdd49d9427bdf62",
+    "upstream": "kingcharleslzy-ai/dsh-purge@1.8.13"
+  },
   "adapter": {
     "file": "adapter/state.js",
     "omittedSection": {
@@ -31,7 +37,7 @@
   },
   "bytesInRuntime": {
     "upstream/lib/table-read.js": 461,
-    "upstream/lib/asset-table.js": 111881,
+    "upstream/lib/asset-table.js": 16645,
     "upstream/lib/table-key.js": 370,
     "clean:no-server-cards": 42,
     "upstream/lib/capability-protocol.js": 2571,

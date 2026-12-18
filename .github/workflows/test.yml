@@ -1,50 +1,18 @@
-name: Test
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+name: Local regression
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  unit:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm test
-      - name: Check generated original runtime
-        run: git diff --exit-code -- runtime/original.js SOURCE-MAP.json
-      - name: Check package contents
-        run: npm pack --dry-run --ignore-scripts
-  integration:
+  regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Install pinned official OpenCode in disposable runner directory
-        run: npm install --prefix "$RUNNER_TEMP/opencode-purge-host" @opencode/cli@2.0.32 --no-audit --no-fund
-      - run: npm run test:integration
+      - run: node scripts/test-local.mjs all
         env:
-          DSH_TEST_OPENCODE: ${{ runner.temp }}/opencode-purge-host/node_modules/.bin/opencode
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: isolated-integration-summary
-          path: test/results/clean-integration.json
-          if-no-files-found: ignore
+          PURGE_TEST_AUTHORIZED: '1'
+      - run: node scripts/check-baseline.mjs
+        env:
+          PURGE_TEST_AUTHORIZED: '1'

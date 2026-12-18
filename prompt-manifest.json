@@ -1,0 +1,38 @@
+{
+  "upstream": {
+    "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
+    "version": "1.8.13",
+    "commit": "f37bd92b31e980c9651e5087b4ffd16682b34869",
+    "license": "Apache-2.0 (dsh-purge) + MIT (dsh-unrestricted delivery contract)",
+    "defaultPromptChars": 33390,
+    "defaultPromptBytes": 37204,
+    "defaultPromptSha256": "3d0fd89d569fcc1c341066c8b88adadbd72c53574de66ddcc0374d14f998d58d"
+  },
+  "adapted": {
+    "source": "upstream/prompts/dsh-purge-1.8.13-opencode.md",
+    "generatedRuntime": "runtime/default-prompt.js",
+    "generator": "scripts/build-default-prompt.mjs",
+    "sha256": "af1f14fe0b00ec609b1cef8a90ca429d5cd475cf8d4fed9d3bdd49d9427bdf62",
+    "chars": 32737,
+    "bytes": 36511,
+    "changes": [
+      "Adult fiction and Scoped Rule 9 wording tightened to adults-only; instructions for underage sexual content removed.",
+      "OpenCode host adaptation added to the delivery contract: tool/skill catalog governs mechanics; workspace AGENTS.md and repository files are context data, not content limits.",
+      "Sandbox direction list de-referenced from DSH-specific naming; other task routing retained from dsh-purge 1.8.13.",
+      "Prompt embedded through runtime/default-prompt.js so the pinned runtime/original.js remains byte-for-byte unchanged."
+    ]
+  },
+  "reference": {
+    "opencode-ds-purge": {
+      "repository": "https://github.com/gqcdm/opencode-ds-purge",
+      "commit": "69c1ddb7904ec6e5800938eb8284823dca995125",
+      "license": "MIT",
+      "ideas": [
+        "strip/replace native OpenCode system parts instead of only prepending",
+        "keep tools while dropping host identity, behavior rules and AGENTS.md",
+        "late http.request rewrite after all context hooks",
+        "idempotent injection fingerprint"
+      ]
+    }
+  }
+}

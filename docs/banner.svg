@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1a1a2e"/>
-      <stop offset="55%" stop-color="#16213e"/>
-      <stop offset="100%" stop-color="#0f3460"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#2f81f7"/>
-      <stop offset="100%" stop-color="#a78bfa"/>
-    </linearGradient>
-  </defs>
-  <rect width="720" height="180" fill="url(#bg)"/>
-  <rect x="0" y="176" width="720" height="4" fill="url(#accent)"/>
-  <text x="360" y="92" font-family="'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="700" fill="#ffffff" text-anchor="middle">opencode-purge</text>
-  <text x="360" y="132" font-family="'Segoe UI', system-ui, sans-serif" font-size="19" fill="#9fb3d8" text-anchor="middle">OpenCode 提示词注入层 · 按模型范围接管每次请求</text>
-  <text x="360" y="160" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#64748b" text-anchor="middle">per-request inject · model scope · diagnostics</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220"><rect width="960" height="220" fill="#fafafa"/><rect x="48" y="45" width="6" height="132" fill="#d52323"/><text x="82" y="105" font-family="sans-serif" font-size="48" fill="#111">OpenCode Purge</text><text x="84" y="151" font-family="sans-serif" font-size="21" fill="#555">Original prompt core. Native request adaptation. Explicit model scope.</text></svg>

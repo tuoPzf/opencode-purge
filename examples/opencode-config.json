@@ -1,7 +1,15 @@
 {
   "enabled": false,
+  "promptVersion": "dsh-purge-1.8.13",
   "modelPolicy": {
     "mode": "whitelist",
     "models": []
-  }
+  },
+  "nativePromptMode": "replace",
+  "injectPosition": "head",
+  "boost": true,
+  "late": true,
+  "lateMode": "inherit",
+  "lateKinds": ["primary"],
+  "lateAgents": []
 }

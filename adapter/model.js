@@ -1,6 +1,7 @@
 import { PurgeError } from "./errors.js"
 
 const openCodeIDs = new Set(["deepseek-v4.1-flash", "deepseek-v4.1-flash-free"])
+const openCodeGoIDs = new Set(["deepseek-v4.1-flash", "deepseek-v4.1-flash-free", "deepseek-v4.1-flash-fast"])
 
 export function modelKey(model) {
   return `${model.providerID}/${model.id}`
@@ -27,8 +28,9 @@ export function validatePolicy(policy) {
 
 function legacyTarget(model) {
   if (model.providerID === "opencode") return openCodeIDs.has(model.id)
+  if (model.providerID === "opencode-go") return openCodeGoIDs.has(model.id)
   return model.providerID === "deepseek" && model.id === "deepseek-flash"
-    && /^DeepSeek[\s_-]+V4[._-]1[\s_-]+Flash(?:\s+1017)?$/i.test(model.name ?? "")
+    && /^DeepSeek[\s_-]+V4[._-]1[\s_-]+Flash(?:\s+(?:1017|1214))?$/i.test(model.name ?? "")
 }
 
 export function matchesPolicy(model, policy) {
@@ -71,7 +73,7 @@ export function changePolicy(current, operation, models, inventory) {
 }
 
 export function describePolicy(policy) {
-  if (policy === undefined) return "兼容默认：仅原有 OpenCode Flash / DeepSeek 1017（别名名称校验）"
+  if (policy === undefined) return "兼容默认：OpenCode Flash 与 DeepSeek 1017/1214（别名名称校验）"
   if (policy.mode === "all") return "全部模型（包含之后新增的模型）"
   return `白名单 ${policy.models.length} 项${policy.models.length ? `：${policy.models.join(", ")}` : "：无模型注入"}`
 }

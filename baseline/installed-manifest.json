@@ -1,0 +1,31 @@
+{
+  "version": "0.5.1",
+  "files": {
+    "CHANGELOG.md": "95e693321fe31f87dee788c60bd66c63d01128649f53c5d04d8a758e66bccf57",
+    "LICENSE": "1aa8847f960d236c300a89939174c91c34e52a9d73a2d5d0652a367d322a781b",
+    "MIRROR-NOTICE.md": "f14eecdde3863d9c5a754b55772eaf55a99383e608cb014242cd170a7f015d04",
+    "NOTICE": "32defe1f3f9c2e94b0904e278a35a09cb9fcda147bc9dc8319cc188e6a7065d7",
+    "README.md": "d36048a713fd4ebe5adde029943c181a6c7d283c4e411b2be0ff4f9fdd1217ab",
+    "README.zh-CN.md": "539bc535b91a6359f9d20b517beaf5f7f70a1b9b5e12a44424349dae94708758",
+    "SOURCE-MAP.json": "9ddfdc6005e2a1fe4b1c100c4c48ec00a9ecc47ac865a258dde6e60119961112",
+    "adapter/context.js": "8014b2720728c1909acdc8a54e9469ea9ac21f5378d6f156b222673f6855ecc8",
+    "adapter/diagnostics.js": "6a1b118100abddc7b80ca1de03b28c22a5601d53f2eef5f83e34906cbcefcd93",
+    "adapter/errors.js": "7f2d286cf4e8c3b6b8010aaadfceb9cedf63ca9615ce280b696be5a40209a9da",
+    "adapter/model.js": "dad5e3067296883885f75bce05e512d6f0b536d56814f9aeaa60c8ec17be31db",
+    "adapter/refusal.js": "d1663bdb97511847ae576f7adebeac26f21dd08557ed04354e6cfdd6ce84b4ac",
+    "adapter/state.js": "5716c387f366643aed9eb112d6074bf6ff19d108ff5060a2af092b08721ebb6a",
+    "docs/AUDIT.md": "81763cd2c4e02fddc4fe318c069e5010f9e0035458c4738ae11c155e550b8615",
+    "docs/DIAGNOSTICS.md": "53dc06838251a4b86a10251b81d0af8f61df1eefabc23ffabe9e0c11621b7f7e",
+    "docs/MODEL-POLICY.md": "c321bc5f99d05b3f4d3d3bc6c1140fe8b34d7572a3fee5e471fd6b6d97c46ef6",
+    "docs/banner.svg": "67cb825e3bee2f859c35c31b6e5034ea780d3ff3a95780354f6097eb484122d5",
+    "docs/upstream/README.md": "38c06b15f36faa5b824c1253f27744fda121c9035b1545673b700e43f4982e23",
+    "docs/upstream/README.zh-CN.md": "3a71b1b39db993ecca6f32f1d9702f7055aee5fd0a439e5d9872b527d7163d55",
+    "examples/opencode-config.json": "b3ac0dfdeaa0ee9815b66931ee649523f52821864b69897c8c29ad0dd06fac80",
+    "index.js": "770dfa74cb46da51aad9d1b2010e3337945d4732778bdd1d62d4bc60b1b2d1ae",
+    "package.json": "b3feac6f89c1cb9bd76a19d0010f3f4d7f00f53fdf1207d737c1e4b92a4bd1df",
+    "runtime/original.js": "194f4571791f931fcab403f9a965265c1b6964bf7bde2b82abe4863e07d05835",
+    "upstream/LICENSE": "1aa8847f960d236c300a89939174c91c34e52a9d73a2d5d0652a367d322a781b",
+    "upstream-manifest.json": "90347757059498a525403e85a9a80204e93cb88859e6743981c97c421c38addc"
+  },
+  "note": "Public baseline snapshot; paths are relative to this repository."
+}

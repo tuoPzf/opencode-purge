@@ -1,0 +1,21 @@
+{
+  "name": "opencode-purge",
+  "version": "0.5.1",
+  "private": true,
+  "description": "OpenCode V2 prompt-injection plugin: per-request assembly, exact provider/model scope, status diagnostics, zero runtime dependencies.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": { "type": "git", "url": "git+https://github.com/tuoPzf/opencode-purge.git" },
+  "homepage": "https://github.com/tuoPzf/opencode-purge#readme",
+  "bugs": { "url": "https://github.com/tuoPzf/opencode-purge/issues" },
+  "type": "module",
+  "main": "./index.js",
+  "exports": { ".": "./index.js" },
+  "engines": { "node": ">=22.13" },
+  "devDependencies": { "typescript": "5.9.3", "esbuild": "0.25.12" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/clean.test.mjs",
+    "test:integration": "npm run build && node test/integration.mjs"
+  },
+  "files": ["index.js", "adapter", "runtime", "examples", "LICENSE", "MIRROR-NOTICE.md", "docs/upstream", "docs/MODEL-POLICY.md", "docs/DIAGNOSTICS.md", "docs/AUDIT.md", "docs/banner.svg", "upstream/LICENSE", "upstream-manifest.json", "SOURCE-MAP.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "NOTICE"]
+}

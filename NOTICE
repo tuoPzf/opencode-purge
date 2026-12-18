@@ -35,6 +35,13 @@ permission. Read all upstream notices before use or redistribution.
 
 upstream-manifest.json pins the retained original-source hashes.
 SOURCE-MAP.json records the source extraction and narrow host adaptations.
+prompt-manifest.json records the adapted dsh-purge 1.8.13 prompt source,
+hash and OpenCode-specific changes. That prompt is derived from the community
+maintained fork https://github.com/kingcharleslzy-ai/dsh-purge at commit
+f37bd92b31e980c9651e5087b4ffd16682b34869 (Apache-2.0 prompt contribution with
+the MIT dsh-unrestricted delivery contract). Host replacement and late request
+ideas reference https://github.com/gqcdm/opencode-ds-purge (MIT).
+The runtime/original.js baseline remains the pinned 1.1.71 MIT snapshot.
 The runtime has no third-party dependencies and does not include the original
 browser/Drill/rewind/retry/native-API subsystems. Development dependencies have
 their own licenses and are not bundled in the runtime.

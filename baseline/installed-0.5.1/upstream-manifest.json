@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/ZhekaiZheng/dsh-purge",
+  "original": "https://github.com/YuJunZhiXue/dsh-purge",
+  "commit": "033e6bd1e0f101352b39075ecd0d758ffef26b76",
+  "version": "1.1.71",
+  "files": {
+    "LICENSE": "1aa8847f960d236c300a89939174c91c34e52a9d73a2d5d0652a367d322a781b",
+    "lib/core.js": "1bd1e83a45be6835620a3bbcd2007239a6aa4fcb584665cb9130be243f32369b",
+    "lib/identity.js": "86ccee3166d36d6f0f48db0d57a6d8eac88691e9a52eefc5b7281fe2722c44ee",
+    "lib/capability-protocol.js": "49a7c72d99b41128d50a105af7d7c4138654f2e9a4513a62fd535e1653dda2b7",
+    "lib/phase1-keep.js": "ed5beaf3339ec1e33765aa2b2bbd2d40c0b30c90476621e593b0e79e7d1b5104",
+    "lib/table-read.js": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e",
+    "lib/table-key.js": "cd7ab3512992f35f5bc08150da245f60bf4f11efbf83f3120583a8e7ef821cda",
+    "lib/asset-table.js": "ce1321ecb003a0d3595ff8140d6f5740829aba9f086e4d343171e6b91a91fb6b"
+  },
+  "scope": "Clean prompt source subset. Complete original source remains in the inherited Git history at the pinned mirror commit; attribution and original README copies are retained."
+}
