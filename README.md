@@ -1,7 +1,5 @@
 # OpenCode Purge
 
-![OpenCode Purge](docs/banner.svg)
-
 **A dsh-purge 1.8.13-derived prompt-injection plugin adapted to OpenCode V2.** It ships the 1214-tuned delivery contract, OpenCode-specific native system replacement, boost reinforcement, outbound request enforcement, exact model selection, clean off/unload behavior, and optional transport diagnostics.
 
 [中文说明](README.zh-CN.md) · [Install](docs/INSTALL.md) · [Configuration](docs/CONFIGURATION.md) · [Diagnostics](docs/DIAGNOSTICS.md) · [Testing](docs/TESTING.md)
